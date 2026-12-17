@@ -224,6 +224,14 @@ fn lower_kernel_impl(
             ),
         });
     }
+    if let Some(depth) = kernel.max_depth {
+        return Err(LowerError::UnsupportedKernel {
+            detail: format!(
+                "hip backend: kernel `{}` declares `max_depth` {depth} (bounded recursion), which this emitter has no lowering for (declined by name: HIP device code has no spelling decided for a self-calling function); the kernel is refused",
+                kernel.name
+            ),
+        });
+    }
     kernel::lower(kernel, wave, arch)
 }
 
@@ -387,25 +395,29 @@ fn first_unlowered(block: &Block) -> Option<(&'static str, &'static str)> {
                 "WgmmaCommit",
                 "an NVIDIA wgmma group commit; no lowering decided",
             )),
+            Stmt::LaunchGrid { .. } => Some((
+                "LaunchGrid",
+                "a device-side grid launch (CUDA dynamic parallelism); declined by name, no HIP spelling decided",
+            )),
             Stmt::Tcgen05Mma { .. } => Some((
                 "Tcgen05Mma",
                 "an NVIDIA tensor-memory MMA, its a_layout/b_layout operand layouts included; no lowering decided",
             )),
             Stmt::Tcgen05Alloc { .. } => Some((
                 "Tcgen05Alloc",
-                "an NVIDIA tensor-memory allocation; no lowering decided",
+                "an NVIDIA tensor-memory allocation; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Tcgen05Dealloc { .. } => Some((
                 "Tcgen05Dealloc",
-                "an NVIDIA tensor-memory release; no lowering decided",
+                "an NVIDIA tensor-memory release; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Tcgen05RelinquishPermit => Some((
                 "Tcgen05RelinquishPermit",
-                "an NVIDIA tensor-memory allocation-permit relinquish; no lowering decided",
+                "an NVIDIA tensor-memory allocation-permit relinquish; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Tcgen05Ld { .. } => Some((
                 "Tcgen05Ld",
-                "an NVIDIA tensor-memory load; no lowering decided",
+                "an NVIDIA tensor-memory load; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Load { place, .. }
             | Stmt::Store { place, .. }
@@ -1033,7 +1045,7 @@ fn lower_expr_full(
             constant(fp, v)
         }
     };
-    let cst_int = |v: i64, t: ElementKind| int_const(fp, v, t);
+    let cst_int = |v: i128, t: ElementKind| int_const(fp, v, t);
     // `fmaf` is one rounding of `a * b + c`, the contract of `ScalarExpr::Fma`; `a * b + c`
     // would be two roundings (or a contraction the compiler chooses).
     let fma = |a: String, b: String, c: String| {
@@ -2092,7 +2104,7 @@ fn int_cmp(fp: Fp, c_op: &str, a: &str, b: &str) -> Spelling {
 /// An exact integer literal of the compute type. The type must be the kernel's own; a value
 /// outside its range, or a negative one for an unsigned type, is declined, never wrapped. The
 /// signed minimum is spelled `(-MAX - 1)` because `-MIN` is not a literal.
-fn int_const(fp: Fp, v: i64, t: ElementKind) -> Result<Spelling, LowerError> {
+fn int_const(fp: Fp, v: i128, t: ElementKind) -> Result<Spelling, LowerError> {
     let decline = |why: &str| declined_op(DeclinedOp::Integer, why);
     if !fp.is_int() || t != fp.kind() {
         return decline("a ConstInt must have the kernel's own integer compute type");
@@ -2104,10 +2116,11 @@ fn int_const(fp: Fp, v: i64, t: ElementKind) -> Result<Spelling, LowerError> {
             Ok(x) => format!("{x}"),
             Err(_) => return decline("ConstInt is outside the i32 range"),
         },
-        Fp::I64 => match v {
-            i64::MIN => "(-9223372036854775807LL - 1)".to_string(),
-            x if x < 0 => format!("({x}LL)"),
-            x => format!("{x}LL"),
+        Fp::I64 => match i64::try_from(v) {
+            Ok(i64::MIN) => "(-9223372036854775807LL - 1)".to_string(),
+            Ok(x) if x < 0 => format!("({x}LL)"),
+            Ok(x) => format!("{x}LL"),
+            Err(_) => return decline("ConstInt is outside the i64 range"),
         },
         Fp::U32 => match u32::try_from(v) {
             Ok(x) => format!("{x}u"),

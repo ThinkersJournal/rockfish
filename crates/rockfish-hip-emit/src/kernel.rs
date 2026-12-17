@@ -564,7 +564,7 @@ impl Cx<'_> {
                         "a broadcast from a lane that is not a constant (the IR states no edge rule for it)",
                     ));
                 };
-                if !(0..nn).contains(c) {
+                if !(0..i128::from(nn)).contains(c) {
                     return Err(decline(
                         k,
                         format!("a broadcast from lane {c}, outside 0..{n}"),
@@ -1070,13 +1070,21 @@ impl Cx<'_> {
                 src,
                 elements_per_row,
                 origin,
+                transpose,
             }
             | Stmt::TileStore {
                 a: t,
                 dst: src,
                 elements_per_row,
                 origin,
+                transpose,
             } => {
+                if *transpose {
+                    return Err(decline(
+                        self.k,
+                        "a transposed `TileLoad`/`TileStore` (declined by name: no transpose option is lowered; the tile layout is the plain row-major one)",
+                    ));
+                }
                 let load = matches!(s, Stmt::TileLoad { .. });
                 let (atom, role) = plan_of(self, *t)?;
                 if !load && role != Role::C {

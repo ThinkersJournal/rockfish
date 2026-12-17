@@ -30,7 +30,7 @@ fn t(arch: &str) -> TargetId {
     TargetId::parse(&format!("rocm:{arch}")).unwrap()
 }
 fn ci(v: i64) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, ElementKind::I32)
+    ScalarExpr::ConstInt(i128::from(v), ElementKind::I32)
 }
 
 /// `out[tid] = collective(in[tid])` with a subgroup of `n` lanes stated by the launch.

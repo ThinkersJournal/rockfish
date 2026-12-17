@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking (Unpopped 0.143.12).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.66.0 -> 0.143.12; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `ConstInt` is `i128` upstream (an `i64`-typed `ConstInt` spelling was widened and range-checked); `TileLoad`/`TileStore` gain `transpose` (declined by name when true). New by-name declines with negative-control tests: `Stmt::LaunchGrid` and `KernelFn::max_depth`; `Tcgen05Alloc`, `Tcgen05Dealloc`, `Tcgen05RelinquishPermit` and `Tcgen05Ld` now say they are declined by board 615 (NVIDIA-only, no AMD analogue read). `tree-sitter` 0.27.1 -> 0.27.3; `rust-version` 1.88 -> 1.90 (the new dependency floor).
+- Patent numbers and readings left the public repo (board 635 A, 639 A): `docs/PATENT-SWEEP.md` removed, source comments, error strings and tests name boards instead. No history rewrite.
+- Docs: stale ROADMAP rows (R5-H, R6, R7-CI, R7-SUP-001, R-PUBLISH-NOTICES, R8) brought to the state at origin/main; hardware rows now say blocked on board 467 and the rig OS.
+
 ## 0.9.1 - 2026-12-17 (allocated by pm-assist)
 
 - CI: the `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (no Docker Hub pull).

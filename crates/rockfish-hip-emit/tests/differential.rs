@@ -306,10 +306,10 @@ fn plus(a: ScalarExpr, b: ScalarExpr) -> ScalarExpr {
     ScalarExpr::Add(Box::new(a), Box::new(b))
 }
 fn ku32(v: i64) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, ElementKind::U32)
+    ScalarExpr::ConstInt(i128::from(v), ElementKind::U32)
 }
 fn ki32(v: i64) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, ElementKind::I32)
+    ScalarExpr::ConstInt(i128::from(v), ElementKind::I32)
 }
 fn bin(op: BinaryOp, a: ScalarExpr, b: ScalarExpr) -> ScalarExpr {
     ScalarExpr::Binary(op, Box::new(a), Box::new(b))
