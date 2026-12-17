@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 - 2026-12-17 (allocated by pm-assist)
+
+- CI: the `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (no Docker Hub pull).
+
 ## 0.9.0 - 2026-11-28 (PM-allocated; the Unpopped 0.66.0 take; **Breaking** for `rockfish-hip-emit` and `rockfish-hip-parse`; written by pm-assist from the diff and the lane's READY)
 
 - **Breaking (Unpopped 0.66.0).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.64.0 -> 0.66.0 (0.65.0: `cfamily::unary_f32`/`unary_f64`, 0.66.0: `cfamily::binary_f32`/`binary_f64` return `Result<String, SpellError>` (rockfish has 0 uses); 0.66.0 adds `Stmt::ScheduleHint`, a new variant of the exhaustive `Stmt`, and 22 CUDA libm members of `UnaryOp`/`BinaryOp`). `rockfish-hip-emit` and `rockfish-hip-parse` move to 0.66.0 (their number tracks the `unpopped` they take). `rockfish-hip-emit` IGNORES `ScheduleHint` (emits nothing; no AMD-lowering patent read exists for the hint: nothing lowers it) and DECLINES the 22 libm members by name (a test: `tests/schedule_hint_and_libm.rs`). The PR also carries docs: `docs/LAUNCH-AUDIT.md`, `docs/ASSUME-HINT-PROPOSAL.md`, a `docs/SAFE-API-AUDIT.md` update and a ROADMAP edit (the lane's; not re-read by me).
