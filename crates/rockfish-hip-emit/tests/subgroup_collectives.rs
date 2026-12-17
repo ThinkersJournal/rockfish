@@ -8,8 +8,7 @@
 //! collectives, a `Ballot` on a 64-lane wavefront, GCN3, Vega, an unlisted target, and a launch
 //! that does not state the subgroup size are each refused by name; the plain `lower_kernel`
 //! (no target) still refuses every `Collective`. **Does not show:** that a device runs it:
-//! UNMEASURED (no ROCm box). Patent note: board 506 and docs/PATENT-SWEEP.md US8539204B2 claims
-//! 1, 12 and 13, dated 2026-11-26; not a clearance.
+//! UNMEASURED (no ROCm box). Basis: board 506 (2026-11-26).
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -30,7 +29,7 @@ fn t(arch: &str) -> TargetId {
     TargetId::parse(&format!("rocm:{arch}")).unwrap()
 }
 fn ci(v: i64) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, ElementKind::I32)
+    ScalarExpr::ConstInt(i128::from(v), ElementKind::I32)
 }
 
 /// `out[tid] = collective(in[tid])` with a subgroup of `n` lanes stated by the launch.
@@ -248,7 +247,7 @@ fn what_stays_declined_is_declined_by_name() {
         "gfx1100",
     );
     assert!(
-        d.contains("`Collective`") && d.contains("US8539204B2") && d.contains("434 C"),
+        d.contains("`Collective`") && d.contains("board 434 C") && d.contains("434 C"),
         "{d}"
     );
     let d = refusal(
@@ -262,7 +261,7 @@ fn what_stays_declined_is_declined_by_name() {
         "gfx1100",
     );
     assert!(
-        d.contains("`Collective`") && d.contains("US8539204B2"),
+        d.contains("`Collective`") && d.contains("board 434 C"),
         "{d}"
     );
     // Ballot over 64 lanes: refused, not silently truncated.
@@ -316,7 +315,7 @@ fn what_stays_declined_is_declined_by_name() {
         64,
     )) {
         Err(LowerError::UnsupportedKernel { detail }) => {
-            assert!(detail.contains("US8539204B2"), "{detail}")
+            assert!(detail.contains("board 434 C"), "{detail}")
         }
         other => panic!("{other:?}"),
     }

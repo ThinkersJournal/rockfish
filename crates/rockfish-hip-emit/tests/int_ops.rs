@@ -151,7 +151,7 @@ fn add_sub_mul_wrap_through_the_unsigned_type_when_signed() {
 }
 
 fn konst_int(v: i64, dt: ElementKind) -> Expr {
-    Expr(ScalarExpr::ConstInt(v, dt))
+    Expr(ScalarExpr::ConstInt(i128::from(v), dt))
 }
 
 #[test]

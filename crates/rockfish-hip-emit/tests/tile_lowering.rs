@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! R7-D15: `TileLoad`/`TileFill`/`TileMma`/`TileStore` lowered to the three AMD matrix atoms (`src/tile.rs`).
 //!
-//! **Standing text (board 519 B):** lifted by CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance; no
-//! attorney; the Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read.
+//! **Tile lowering (board 519 B):** CireSnave 2026-11-26.
 //!
 //! **What this shows:** (1) one emitted-text snapshot per atom (`tests/fixtures/tile_*.cpp`; `BLESS=1` rewrites them);
 //! (2) the lane maps are read back *from the emitted text* (a small evaluator over the C index expressions) and compared with
@@ -28,7 +27,7 @@ fn at(b: u32) -> Place {
     }
 }
 fn u(v: i64) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, ElementKind::I32)
+    ScalarExpr::ConstInt(i128::from(v), ElementKind::I32)
 }
 
 /// `d = a . b` over one tile each: load A, load B, zero C, `TileMma`, store D. `(m, k, n)` and the element types are free so
@@ -53,12 +52,14 @@ fn kernel_with(
             src: at(0),
             elements_per_row: u(i64::from(k)),
             origin: [u(0), u(0)],
+            transpose: false,
         },
         Stmt::TileLoad {
             d: 1,
             src: at(1),
             elements_per_row: u(i64::from(n)),
             origin: [u(0), u(0)],
+            transpose: false,
         },
         Stmt::TileFill {
             d: 2,
@@ -75,6 +76,7 @@ fn kernel_with(
             dst: at(2),
             elements_per_row: u(i64::from(n)),
             origin: [u(0), u(0)],
+            transpose: false,
         },
     ];
     mutate(&mut body);
@@ -613,6 +615,7 @@ fn operand_tile_stores_and_unused_tiles_are_declined() {
             dst: at(2),
             elements_per_row: u(4),
             origin: [u(0), u(0)],
+            transpose: false,
         });
     });
     // The checker wants `d` writable and of A's element type: it is (F32), so the refusal is the emitter's.
@@ -657,4 +660,26 @@ fn f16_is_not_a_general_local_type() {
     );
     let t = TargetId::parse("rocm:gfx90a").unwrap();
     assert!(Hip.lower_kernel_for(&k, &t).is_err());
+}
+
+#[test]
+fn a_transposed_tile_load_or_store_is_declined_by_name() {
+    let ok = kernel_with("t", F32, F32, (16, 4, 16), 64, F32, |_| {});
+    assert!(
+        lower(&ok, "gfx90a").is_ok(),
+        "negative control: the untransposed kernel lowers"
+    );
+    for store in [false, true] {
+        let k = kernel_with("t", F32, F32, (16, 4, 16), 64, F32, |b| {
+            for s in b.iter_mut() {
+                match s {
+                    Stmt::TileLoad { transpose, .. } if !store => *transpose = true,
+                    Stmt::TileStore { transpose, .. } if store => *transpose = true,
+                    _ => {}
+                }
+            }
+        });
+        let d = lower(&k, "gfx90a").expect_err("transposed tile access");
+        assert!(d.contains("transposed `TileLoad`/`TileStore`"), "{d}");
+    }
 }

@@ -13,9 +13,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.11.3"
+version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
+checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -34,16 +34,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
-name = "equivalent"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
-
-[[package]]
 name = "find-msvc-tools"
-version = "0.1.15"
+version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "float8"
@@ -55,12 +49,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "foldhash"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
-
-[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -69,22 +57,6 @@ dependencies = [
  "cfg-if",
  "crunchy",
  "zerocopy",
-]
-
-[[package]]
-name = "hashbrown"
-version = "0.17.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
-
-[[package]]
-name = "indexmap"
-version = "2.14.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
-dependencies = [
- "equivalent",
- "hashbrown",
 ]
 
 [[package]]
@@ -111,9 +83,9 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "proc-macro2"
@@ -164,11 +136,11 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "rockfish"
-version = "0.9.1"
+version = "0.10.0"
 
 [[package]]
 name = "rockfish-core"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "libloading",
  "thiserror",
@@ -176,7 +148,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-hip"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "half",
  "rockfish-core",
@@ -186,7 +158,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-hip-emit"
-version = "0.66.0"
+version = "0.143.12"
 dependencies = [
  "rockfish-hip-parse",
  "rockfish-hiprtc",
@@ -197,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-hip-parse"
-version = "0.66.0"
+version = "0.143.12"
 dependencies = [
  "tree-sitter",
  "tree-sitter-cuda",
@@ -208,14 +180,14 @@ dependencies = [
 
 [[package]]
 name = "rockfish-hip-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
 ]
 
 [[package]]
 name = "rockfish-hipblaslt-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-hip-sys",
@@ -223,7 +195,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-hiprtc"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-hiprtc-sys",
@@ -232,14 +204,14 @@ dependencies = [
 
 [[package]]
 name = "rockfish-hiprtc-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
 ]
 
 [[package]]
 name = "rockfish-miopen-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-hip-sys",
@@ -247,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-rocblas"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "half",
  "rockfish-core",
@@ -259,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-rocblas-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-hip-sys",
@@ -267,14 +239,14 @@ dependencies = [
 
 [[package]]
 name = "rockfish-rocfft-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
 ]
 
 [[package]]
 name = "rockfish-rocrand-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-hip-sys",
@@ -282,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-rocsolver-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-rocblas-sys",
@@ -290,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-rocsparse-sys"
-version = "0.9.1"
+version = "0.10.0"
 dependencies = [
  "rockfish-core",
  "rockfish-hip-sys",
@@ -298,7 +270,7 @@ dependencies = [
 
 [[package]]
 name = "rockfish-sys"
-version = "0.9.1"
+version = "0.10.0"
 
 [[package]]
 name = "serde"
@@ -336,8 +308,6 @@ version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
- "foldhash",
- "indexmap",
  "itoa",
  "memchr",
  "serde",
@@ -401,13 +371,12 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter"
-version = "0.27.1"
+version = "0.27.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5129de2ccc97808c4583d48f1fb44576d015cf241e432800572bda11ef30c3b"
+checksum = "8221f172d73e6d0f86fda99359d832340b3d96fa9e7a16893dd3dba485621efc"
 dependencies = [
  "cc",
  "regex",
- "serde_json",
  "streaming-iterator",
  "tree-sitter-language",
 ]
@@ -436,9 +405,9 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "unpopped"
-version = "0.66.0"
+version = "0.143.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d325eb36670b2bc4df8583603b2aa8eb3ea453c2e66b828ffbf6f1279d32ef0e"
+checksum = "a1c7de9a039c61094a9fc762e4d6c0644fe6c38deb34d3837a2e2716d19363ab"
 dependencies = [
  "libm",
  "serde",
@@ -448,9 +417,9 @@ dependencies = [
 
 [[package]]
 name = "unpopped-convert"
-version = "0.66.0"
+version = "0.143.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d022cb3913d35ced4fccbfd9716051549b30ed362c9a0c379374731af582d4b6"
+checksum = "ce1ef9c9cc71f2079f2a1ae613022e0a52cbdfad8302007bf46c03c262016e7e"
 dependencies = [
  "tree-sitter",
  "unpopped",
@@ -459,9 +428,9 @@ dependencies = [
 
 [[package]]
 name = "unpopped-vocab"
-version = "0.66.0"
+version = "0.143.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30f10aaee889df19281d2ae98c2bf1c1dcadc9694583324c9d7d2bfb3f6bcf7d"
+checksum = "9699b06928c7329f41636298ffb9fb1865165be012da851bac1bf9ac7ea87933"
 dependencies = [
  "float8",
  "half",

@@ -117,7 +117,7 @@ impl Backend for Hip {
 
     /// Kernel-layer kernels: slice S1 lowers the skeleton subset (see `kernel.rs`), and every other
     /// kernel is `UnsupportedKernel` by name. A kernel
-    /// that contains an NVIDIA-only statement named in `docs/PATENT-SWEEP.md` is refused **by
+    /// that contains an NVIDIA-only statement on the declined list is refused **by
     /// name**, so the reason is the declined list, not a missing feature. Those statements are
     /// never lowered to a hardware operation on AMD hardware (CireSnave's rulings of 2026-11-16).
     fn lower_kernel(&self, kernel: &KernelFn) -> Result<GeneratedKernel, LowerError> {
@@ -208,10 +208,10 @@ fn lower_kernel_impl(
     wave: Option<u32>,
     arch: Option<&str>,
 ) -> Result<GeneratedKernel, LowerError> {
-    if let Some((name, patent)) = first_declined(&kernel.body, wave.is_some()) {
+    if let Some((name, reason)) = first_declined(&kernel.body, wave.is_some()) {
         return Err(LowerError::UnsupportedKernel {
             detail: format!(
-                "hip backend: kernel `{}` contains `{name}`, an NVIDIA-only statement declined on AMD hardware ({patent}); see docs/PATENT-SWEEP.md",
+                "hip backend: kernel `{}` contains `{name}`, an NVIDIA-only statement declined on AMD hardware ({reason})",
                 kernel.name
             ),
         });
@@ -220,6 +220,14 @@ fn lower_kernel_impl(
         return Err(LowerError::UnsupportedKernel {
             detail: format!(
                 "hip backend: kernel `{}` contains `{name}`, which this emitter has no lowering for ({why}); the kernel is refused",
+                kernel.name
+            ),
+        });
+    }
+    if let Some(depth) = kernel.max_depth {
+        return Err(LowerError::UnsupportedKernel {
+            detail: format!(
+                "hip backend: kernel `{}` declares `max_depth` {depth} (bounded recursion), which this emitter has no lowering for (declined by name: HIP device code has no spelling decided for a self-calling function); the kernel is refused",
                 kernel.name
             ),
         });
@@ -276,8 +284,7 @@ impl Hip {
     /// states no target and so refuses every `Collective` by name), this lowers the subgroup
     /// collectives CireSnave's board 506 "A" lifted (shuffles, votes, reductions, broadcasts) on
     /// RDNA1-4 and CDNA1-5; scans, every block-scope collective, `CollectiveTuple`, GCN3 and Vega
-    /// stay declined by name (board 434 C, US8539204B2). Patent note: basis board 506 and
-    /// `docs/PATENT-SWEEP.md` US8539204B2 claims 1, 12 and 13, dated 2026-11-26. Text only:
+    /// stay declined by name (board 434 C). Basis: board 506, 2026-11-26. Text only:
     /// UNMEASURED on a device (no ROCm box).
     ///
     /// # Errors
@@ -295,27 +302,27 @@ impl Hip {
     }
 }
 
-/// Patents behind the async-scheduling declines (board 431 hit 22, board 434 C).
-const ASYNC: &str = "US12118382B2, US11294713B2; board 434 C";
-/// Patent behind the barrier-aggregation decline (board 431 hit 23, board 434 C).
-const BARRIER_AGG: &str = "US8539204B2; board 434 C";
+/// Reason for the async-scheduling declines (board 431 hit 22, board 434 C).
+const ASYNC: &str = "board 434 C";
+/// Reason for the barrier-aggregation decline (board 431 hit 23, board 434 C).
+const BARRIER_AGG: &str = "board 434 C";
 
-/// The declined list (`docs/PATENT-SWEEP.md`): the first NVIDIA-only statement in `block`, at any
-/// nesting depth, with the patent that grounds it. The wildcard is deliberate and safe: this
+/// The declined list (the declined list): the first NVIDIA-only statement in `block`, at any
+/// nesting depth, with the reason it is declined. The wildcard is deliberate and safe: this
 /// only chooses the refusal's wording, and `lower_kernel` refuses every kernel regardless.
 fn first_declined(block: &Block, lift: bool) -> Option<(&'static str, &'static str)> {
     for stmt in &block.0 {
         let hit = match stmt {
-            Stmt::MbarInit { .. } => Some(("MbarInit", "US11803380B2")),
-            Stmt::MbarArrive { .. } => Some(("MbarArrive", "US11803380B2")),
-            Stmt::MbarCompleteTx { .. } => Some(("MbarCompleteTx", "US11803380B2")),
-            Stmt::MbarWait { .. } => Some(("MbarWait", "US11803380B2")),
-            Stmt::CopyBulk { .. } => Some(("CopyBulk", "US11803380B2")),
-            Stmt::WgmmaWait { .. } => Some(("WgmmaWait", "US12204897B2, US12710961B2")),
+            Stmt::MbarInit { .. } => Some(("MbarInit", "board 453")),
+            Stmt::MbarArrive { .. } => Some(("MbarArrive", "board 453")),
+            Stmt::MbarCompleteTx { .. } => Some(("MbarCompleteTx", "board 453")),
+            Stmt::MbarWait { .. } => Some(("MbarWait", "board 453")),
+            Stmt::CopyBulk { .. } => Some(("CopyBulk", "board 453")),
+            Stmt::WgmmaWait { .. } => Some(("WgmmaWait", "CireSnave 2026-11-16")),
             Stmt::Tcgen05Commit { .. } => {
-                Some(("Tcgen05Commit", "US11803380B2, the PM's extension"))
+                Some(("Tcgen05Commit", "board 453, by the PM's extension"))
             }
-            Stmt::CopyUnpack { .. } => Some(("CopyUnpack", "US11803380B2")),
+            Stmt::CopyUnpack { .. } => Some(("CopyUnpack", "board 453")),
             Stmt::AsyncWait { .. } => Some(("AsyncWait", ASYNC)),
             Stmt::CopyAsync { .. } => Some(("CopyAsync", ASYNC)),
             Stmt::AsyncCommit => Some(("AsyncCommit", ASYNC)),
@@ -370,7 +377,7 @@ fn unlowered_place(p: &Place) -> Option<(&'static str, &'static str)> {
 
 /// Kernel-layer statements added in Unpopped 0.57.0 (and the byte places above) that this emitter
 /// has no lowering for, by name, at any nesting depth. Unlike [`first_declined`] these carry no
-/// patent ruling: the reason is only that nothing here lowers them (`Wgmma` and `Tcgen05Mma` with
+/// ruling: the reason is only that nothing here lowers them (`Wgmma` and `Tcgen05Mma` with
 /// their `a_layout`/`b_layout` fields included). The wildcard is deliberate and safe for the same
 /// reason as there.
 fn first_unlowered(block: &Block) -> Option<(&'static str, &'static str)> {
@@ -378,7 +385,7 @@ fn first_unlowered(block: &Block) -> Option<(&'static str, &'static str)> {
         let hit = match stmt {
             Stmt::ProxyFence { .. } => Some((
                 "ProxyFence",
-                "an NVIDIA async-proxy fence; decided 2026-11-27 (R7-D14, not a patent ruling): not lowered, no AMD async proxy read and `__threadfence_block` orders generic accesses only",
+                "an NVIDIA async-proxy fence; decided 2026-11-27 (R7-D14): not lowered, no AMD async proxy read and `__threadfence_block` orders generic accesses only",
             )),
             Stmt::Wgmma { .. } => Some((
                 "Wgmma",
@@ -388,25 +395,29 @@ fn first_unlowered(block: &Block) -> Option<(&'static str, &'static str)> {
                 "WgmmaCommit",
                 "an NVIDIA wgmma group commit; no lowering decided",
             )),
+            Stmt::LaunchGrid { .. } => Some((
+                "LaunchGrid",
+                "a device-side grid launch (CUDA dynamic parallelism); declined by name, no HIP spelling decided",
+            )),
             Stmt::Tcgen05Mma { .. } => Some((
                 "Tcgen05Mma",
                 "an NVIDIA tensor-memory MMA, its a_layout/b_layout operand layouts included; no lowering decided",
             )),
             Stmt::Tcgen05Alloc { .. } => Some((
                 "Tcgen05Alloc",
-                "an NVIDIA tensor-memory allocation; no lowering decided",
+                "an NVIDIA tensor-memory allocation; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Tcgen05Dealloc { .. } => Some((
                 "Tcgen05Dealloc",
-                "an NVIDIA tensor-memory release; no lowering decided",
+                "an NVIDIA tensor-memory release; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Tcgen05RelinquishPermit => Some((
                 "Tcgen05RelinquishPermit",
-                "an NVIDIA tensor-memory allocation-permit relinquish; no lowering decided",
+                "an NVIDIA tensor-memory allocation-permit relinquish; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Tcgen05Ld { .. } => Some((
                 "Tcgen05Ld",
-                "an NVIDIA tensor-memory load; no lowering decided",
+                "an NVIDIA tensor-memory load; refused by name (board 615): NVIDIA-only, no AMD analogue read, no lowering",
             )),
             Stmt::Load { place, .. }
             | Stmt::Store { place, .. }
@@ -1034,7 +1045,7 @@ fn lower_expr_full(
             constant(fp, v)
         }
     };
-    let cst_int = |v: i64, t: ElementKind| int_const(fp, v, t);
+    let cst_int = |v: i128, t: ElementKind| int_const(fp, v, t);
     // `fmaf` is one rounding of `a * b + c`, the contract of `ScalarExpr::Fma`; `a * b + c`
     // would be two roundings (or a contraction the compiler chooses).
     let fma = |a: String, b: String, c: String| {
@@ -2093,7 +2104,7 @@ fn int_cmp(fp: Fp, c_op: &str, a: &str, b: &str) -> Spelling {
 /// An exact integer literal of the compute type. The type must be the kernel's own; a value
 /// outside its range, or a negative one for an unsigned type, is declined, never wrapped. The
 /// signed minimum is spelled `(-MAX - 1)` because `-MIN` is not a literal.
-fn int_const(fp: Fp, v: i64, t: ElementKind) -> Result<Spelling, LowerError> {
+fn int_const(fp: Fp, v: i128, t: ElementKind) -> Result<Spelling, LowerError> {
     let decline = |why: &str| declined_op(DeclinedOp::Integer, why);
     if !fp.is_int() || t != fp.kind() {
         return decline("a ConstInt must have the kernel's own integer compute type");
@@ -2105,10 +2116,11 @@ fn int_const(fp: Fp, v: i64, t: ElementKind) -> Result<Spelling, LowerError> {
             Ok(x) => format!("{x}"),
             Err(_) => return decline("ConstInt is outside the i32 range"),
         },
-        Fp::I64 => match v {
-            i64::MIN => "(-9223372036854775807LL - 1)".to_string(),
-            x if x < 0 => format!("({x}LL)"),
-            x => format!("{x}LL"),
+        Fp::I64 => match i64::try_from(v) {
+            Ok(i64::MIN) => "(-9223372036854775807LL - 1)".to_string(),
+            Ok(x) if x < 0 => format!("({x}LL)"),
+            Ok(x) => format!("{x}LL"),
+            Err(_) => return decline("ConstInt is outside the i64 range"),
         },
         Fp::U32 => match u32::try_from(v) {
             Ok(x) => format!("{x}u"),

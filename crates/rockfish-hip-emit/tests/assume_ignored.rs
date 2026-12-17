@@ -26,7 +26,7 @@ fn assume() -> Stmt {
 fn set(v: i64) -> Stmt {
     Stmt::Assign {
         local: 0,
-        value: ScalarExpr::ConstInt(v, ElementKind::I32),
+        value: ScalarExpr::ConstInt(i128::from(v), ElementKind::I32),
     }
 }
 fn kernel(body: Vec<Stmt>) -> KernelFn {

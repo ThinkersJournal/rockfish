@@ -260,7 +260,7 @@ fn signed_integer_arithmetic_wraps_through_the_unsigned_twin() {
         Block(vec![Stmt::Let {
             local: 0,
             init: ScalarExpr::Add(
-                Box::new(ScalarExpr::ConstInt(i64::from(i32::MAX), ElementKind::I32)),
+                Box::new(ScalarExpr::ConstInt(i128::from(i32::MAX), ElementKind::I32)),
                 Box::new(ScalarExpr::ConstInt(1, ElementKind::I32)),
             ),
         }]),
@@ -285,8 +285,8 @@ fn every_fixture_s1_lowers_parses() {
         }
     }
     assert_eq!(
-        n, 15,
-        "the S1-lowered fixture set changed: a decision (S1c added Barrier; 0.64.0 added the ignored Assume; 0.66.0 the ignored ScheduleHint)"
+        n, 16,
+        "the S1-lowered fixture set changed: a decision (S1c added Barrier; 0.64.0 added the ignored Assume; 0.66.0 the ignored ScheduleHint; 0.143.12: the LaunchGrid fixture carries a plain callee `child`, which lowers alone; the LaunchGrid statement itself is declined, see launch_grid_max_depth.rs)"
     );
 }
 

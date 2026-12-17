@@ -478,7 +478,7 @@ impl Cx<'_> {
         d: usize,
     ) -> Result<(), LowerError> {
         let k = self.k;
-        let marker = "declined by name: board 434 C, US8539204B2 (only subgroup-scope shuffles, votes, reductions and broadcasts are lifted, board 506 A)";
+        let marker = "declined by name: board 434 C (only subgroup-scope shuffles, votes, reductions and broadcasts are lifted, board 506 A)";
         if scope != Scope::Subgroup {
             return Err(decline(
                 k,
@@ -564,7 +564,7 @@ impl Cx<'_> {
                         "a broadcast from a lane that is not a constant (the IR states no edge rule for it)",
                     ));
                 };
-                if !(0..nn).contains(c) {
+                if !(0..i128::from(nn)).contains(c) {
                     return Err(decline(
                         k,
                         format!("a broadcast from lane {c}, outside 0..{n}"),
@@ -814,7 +814,7 @@ impl Cx<'_> {
             // We ignore it (emit nothing); a `__builtin_assume` lowering is a later row. Decision, not an ISA fact.
             Stmt::Assume { .. } => {}
             // Unpopped 0.66.0 `ScheduleHint`: a scheduling hint with no semantics; ignoring it is always correct (CHANGELOG).
-            // A `__builtin_amdgcn_sched_barrier(mask)` lowering is a later row and needs the patents lane's read first.
+            // A `__builtin_amdgcn_sched_barrier(mask)` lowering is a later row and is a later row.
             Stmt::ScheduleHint { .. } => {}
             Stmt::Break => self.line(d, "break;"),
             Stmt::Continue => self.line(d, "continue;"),
@@ -1070,13 +1070,21 @@ impl Cx<'_> {
                 src,
                 elements_per_row,
                 origin,
+                transpose,
             }
             | Stmt::TileStore {
                 a: t,
                 dst: src,
                 elements_per_row,
                 origin,
+                transpose,
             } => {
+                if *transpose {
+                    return Err(decline(
+                        self.k,
+                        "a transposed `TileLoad`/`TileStore` (declined by name: no transpose option is lowered; the tile layout is the plain row-major one)",
+                    ));
+                }
                 let load = matches!(s, Stmt::TileLoad { .. });
                 let (atom, role) = plan_of(self, *t)?;
                 if !load && role != Role::C {

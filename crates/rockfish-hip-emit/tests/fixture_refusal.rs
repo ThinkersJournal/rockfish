@@ -3,7 +3,7 @@
 //!
 //! **What this shows:** each of the 52 fixtures passes Unpopped's own checker (so the refusal is
 //! the emitter's, not an invalid input), and `Hip` answers `UnsupportedKernel` for every one,
-//! never a panic and never text. A variant on the declined list (`docs/PATENT-SWEEP.md`, board
+//! never a panic and never text. A variant on the declined list (board
 //! 434 C / 506) is refused **by name**; `Collective`, which now includes the exclusive
 //! Max/Min/Prod scans (Unpopped 0.58.4), is among them.
 //! **What it does not show:** a lowering of any variant; there is none. Which statement arm a
@@ -46,7 +46,7 @@ fn every_fixture_is_checker_valid() {
     let all = fixtures();
     assert_eq!(
         all.len(),
-        52,
+        121,
         "the published fixture set is one per Stmt variant"
     );
     for (name, fx) in &all {
@@ -74,7 +74,7 @@ fn collective_is_declined_by_name_with_the_434c_marker() {
     let detail = refusal("Collective", &fx);
     assert!(detail.contains("`Collective`"), "{detail}");
     assert!(detail.contains("declined on AMD hardware"), "{detail}");
-    assert!(detail.contains("US8539204B2"), "{detail}");
+    assert!(detail.contains("board 434 C"), "{detail}");
 }
 
 /// Prints, for the U62 answer, what each fixture reaches. Run with `--nocapture`; asserts only
@@ -102,17 +102,15 @@ S1-declined={s1:?}"
     eprintln!("checker-refused={checker:?}");
     assert_eq!(
         lowered.len() + declined + unlowered + s1.len() + checker.len(),
-        52
+        121
     );
     assert_eq!(declined, 13);
-    assert_eq!(unlowered, 8);
+    assert_eq!(unlowered, 9);
 }
 
 /// Unpopped 0.62 `Tile*` statements (board 519 B) are declined by name, and so is the `Tile`
 /// memory space (its allocation). Control: `Barrier` lowers from the same fixture set. No
-/// MFMA/WMMA mapping is made; that waits for a design. Any text on these carries: lifted by
-/// CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance; no attorney; the
-/// Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read.
+/// MFMA/WMMA mapping is made; that waits for a design. Board 519 B: CireSnave 2026-11-26.
 #[test]
 fn tile_statements_and_space_are_declined_by_name() {
     let all = fixtures();

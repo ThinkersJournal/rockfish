@@ -1,7 +1,7 @@
 # `Stmt::Assume` as a hint: proposal only (R7-D22; no code written)
 
 Today (0.8.0): `rockfish-hip-emit` omits `Assume` (the Unpopped 0.64.0 CHANGELOG permits ignoring it).
-Omission writes nothing into emitted HIP, so it carries no patent question.
+Omission writes nothing into emitted HIP, so nothing is added.
 
 ## What the public clang docs promise
 Source: https://clang.llvm.org/docs/LanguageExtensions.html#builtin-assume, read 2026-11-28 through a
@@ -24,7 +24,7 @@ non-comparison `cond` would need an explicit `!= 0`, to be decided by the spelli
 
 ## Decision asked of the PM
 Whether a hint lowering is wanted at all. Costs: it writes an assume statement into emitted HIP, which
-omission does not (patent read of that statement: none made, so not cleared; no attorney). Gain: only a
+omission does not. Gain: only a
 possible optimisation, UNMEASURED. Default if no answer: keep omission. If wanted: one PR, a test that the
 text appears, the existing `assume_ignored.rs` byte-equality test replaced by one for the hint, and a
 mutant.

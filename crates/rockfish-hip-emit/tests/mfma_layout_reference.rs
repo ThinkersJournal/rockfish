@@ -48,7 +48,7 @@ fn kernel() -> KernelFn {
         buffer: b,
         coords: vec![ScalarExpr::ConstInt(0, ElementKind::I32)],
     };
-    let u = |v: i64| ScalarExpr::ConstInt(v, ElementKind::I32);
+    let u = |v: i64| ScalarExpr::ConstInt(i128::from(v), ElementKind::I32);
     let mut k = KernelFn::new(
         "mfma_ref",
         F32,
@@ -64,12 +64,14 @@ fn kernel() -> KernelFn {
                 src: at(0),
                 elements_per_row: u(K as i64),
                 origin: [u(0), u(0)],
+                transpose: false,
             },
             Stmt::TileLoad {
                 d: 1,
                 src: at(1),
                 elements_per_row: u(N as i64),
                 origin: [u(0), u(0)],
+                transpose: false,
             },
             Stmt::TileFill {
                 d: 2,
@@ -86,6 +88,7 @@ fn kernel() -> KernelFn {
                 dst: at(2),
                 elements_per_row: u(N as i64),
                 origin: [u(0), u(0)],
+                transpose: false,
             },
         ]),
     );
