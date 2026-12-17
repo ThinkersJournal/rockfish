@@ -29,19 +29,19 @@ One row per Unpopped fixture the HIP emitter refuses by name (13 with a patent, 
 
 | Row | Statement | Why declined | What would unblock it |
 |---|---|---|---|
-| R7-D01 | `Collective` | US8539204B2, board 434 C; board 506 A lifted only subgroup shuffle/vote/reduce/broadcast, lowered by `lower_kernel_for` | subgroup scans (US9417875B2), block-scope collectives, float reductions, GCN3/Vega/CDNA5 ids: each needs a ruling, a patent read or a hardware page |
-| R7-D02 | `CollectiveTuple` | US8539204B2, board 434 C; 506 A did not name tuple-state collectives | a ruling on tuple collectives and a module-level lowerer |
-| R7-D03 | `MbarInit` | US11803380B2 (mbarrier), CireSnave 2026-11-16 (board 453) | a patent read and ruling; whether AMD has an equivalent object is unread |
-| R7-D04 | `MbarArrive` | US11803380B2, board 453 | as MbarInit |
-| R7-D05 | `MbarCompleteTx` | US11803380B2, board 453 | as MbarInit |
-| R7-D06 | `MbarWait` | US11803380B2, board 453 | as MbarInit |
-| R7-D07 | `WgmmaWait` | US12204897B2 and US12710961B2, CireSnave 2026-11-16 | a patent read and ruling; whether AMD MMA needs a wait is unread (see board 519 B) |
-| R7-D08 | `Tcgen05Commit` | US11803380B2 by the PM's extension (not read separately against the claims) | the PM's extension read against the claims, then a ruling |
-| R7-D09 | `CopyAsync` | US12118382B2 and US11294713B2 (async data movement), board 434 C | a patent read and ruling; an AMD async-copy mechanism is unread |
-| R7-D10 | `CopyBulk` | US11803380B2 (a copy on an mbarrier), board 453 | as MbarInit; tensor-map family US12657024/US12669996/US12645455 also unread |
-| R7-D11 | `CopyUnpack` | US11803380B2 (Unpopped 0.58.0 addition) | as CopyBulk |
-| R7-D12 | `AsyncCommit` | US12118382B2 and US11294713B2, board 434 C | as CopyAsync |
-| R7-D13 | `AsyncWait` | US12118382B2 and US11294713B2, board 434 C | as CopyAsync |
+| R7-D01 | `Collective` | board 434 C; board 506 A lifted only subgroup shuffle/vote/reduce/broadcast, lowered by `lower_kernel_for` | subgroup scans, block-scope collectives, float reductions, GCN3/Vega/CDNA5 ids: each needs a ruling, a patent read or a hardware page |
+| R7-D02 | `CollectiveTuple` | board 434 C; 506 A did not name tuple-state collectives | a ruling on tuple collectives and a module-level lowerer |
+| R7-D03 | `MbarInit` | mbarrier, CireSnave 2026-11-16 (board 453) | a patent read and ruling; whether AMD has an equivalent object is unread |
+| R7-D04 | `MbarArrive` | board 453 | as MbarInit |
+| R7-D05 | `MbarCompleteTx` | board 453 | as MbarInit |
+| R7-D06 | `MbarWait` | board 453 | as MbarInit |
+| R7-D07 | `WgmmaWait` | CireSnave 2026-11-16 | a patent read and ruling; whether AMD MMA needs a wait is unread (see board 519 B) |
+| R7-D08 | `Tcgen05Commit` | by the PM's extension (not read separately against the claims) | the PM's extension read against the claims, then a ruling |
+| R7-D09 | `CopyAsync` | async data movement, board 434 C | a patent read and ruling; an AMD async-copy mechanism is unread |
+| R7-D10 | `CopyBulk` | a copy on an mbarrier, board 453 | as MbarInit; tensor-map family also unread |
+| R7-D11 | `CopyUnpack` | (Unpopped 0.58.0 addition) | as CopyBulk |
+| R7-D12 | `AsyncCommit` | board 434 C | as CopyAsync |
+| R7-D13 | `AsyncWait` | board 434 C | as CopyAsync |
 | R7-D14 | `ProxyFence` | no patent claim; no AMD counterpart decided (an NVIDIA async-proxy fence) | **DECIDED 2026-11-27: stays declined by name.** HIP docs (READ via a summariser, `hip_cpp_language_extensions.html`): `__threadfence_block()` orders memory accesses within a block, `__threadfence()` across a device; both order ordinary accesses, and nothing read describes an AMD async proxy. `ProxyFence` orders generic-proxy writes before *async-proxy* reads (`Wgmma`/`Tcgen05Mma`/`CopyBulk`), which are themselves declined, so a fence would claim an ordering over an agent AMD does not have. Reopen when an AMD asynchronous matrix/copy path is read and lowered (the HIP memory-model page was not opened). Test: `kernel_refusal.rs` `ProxyFence` case |
 | R7-D15 | `Wgmma` | no patent claim made; an NVIDIA warpgroup MMA (a_layout/b_layout included) | lowering to AMD MFMA/WMMA through the opaque-tile statements Unpopped's B1 release adds (board 519 B, CireSnave's risk call, not a clearance); design `docs/DESIGN-R7-MFMA.md`; **BUILT in a draft PR for the PM's read** (three atoms: `v_mfma_f32_16x16x4_f32`, `v_mfma_f64_16x16x4_f64`, `v_wmma_f32_16x16x16_f16`; `src/tile.rs`); compiled by clang-18 for the AMDGPU target, never run on a device (UNMEASURED) |
 | R7-D15-H | `TileMma` device run | the three lowered atoms are UNMEASURED on silicon | a run on an MI-class box (gfx90a/gfx942) for MFMA and an RDNA3 box (gfx1100) for WMMA: compare within tolerance against the oracle (R5-H second AMD machine) |
@@ -51,7 +51,7 @@ One row per Unpopped fixture the HIP emitter refuses by name (13 with a patent, 
 | R7-D19 | `Tcgen05Dealloc` | no patent claim made; an NVIDIA tensor-memory release | as Tcgen05Alloc |
 | R7-D20 | `Tcgen05RelinquishPermit` | no patent claim made; an NVIDIA allocation-permit relinquish | as Tcgen05Alloc |
 | R7-D21 | `Tcgen05Ld` | no patent claim made; an NVIDIA tensor-memory load | as Tcgen05Alloc |
-| R7-D22 | `Assume` (optional hint lowering) | omission SHIPPED in 0.8.0 (writes nothing, no patent question); the emitted `__builtin_assume(cond);` has had no patent read: not cleared | **BLOCKED (cluster ruling 2026-11-28, pm-kernels): keep omission.** Waits on (1) DONE: patent read of the emitted `__builtin_assume(cond);` line (unpopped-patents-2, 2026-11-28): outside as read x3 (US9146759B2, US8418157B2, US7818729B1), no patent on an assume statement surfaced, NOT cleared beyond those three, not advice, no attorney; and (2) STILL OPEN: a device check that hipcc's clang honours it and a false assume is UB as documented (needs ROCm: none on this box). Proposal: `docs/ASSUME-HINT-PROPOSAL.md` |
+| R7-D22 | `Assume` (optional hint lowering) | omission SHIPPED in 0.8.0 (writes nothing, no patent question); the emitted `__builtin_assume(cond);` has had no patent read: not cleared | **BLOCKED (cluster ruling 2026-11-28, pm-kernels): keep omission.** Waits on (1) DONE: patent read of the emitted `__builtin_assume(cond);` line (unpopped-patents-2, 2026-11-28): outside as read x3 (), no patent on an assume statement surfaced, NOT cleared beyond those three, not advice, no attorney; and (2) STILL OPEN: a device check that hipcc's clang honours it and a false assume is UB as documented (needs ROCm: none on this box). Proposal: `docs/ASSUME-HINT-PROPOSAL.md` |
 
 ## R5-H: parallel first use of HIP hung on one machine
 

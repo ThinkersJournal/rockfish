@@ -3,7 +3,7 @@
 //!
 //! **What this shows:** each of the 52 fixtures passes Unpopped's own checker (so the refusal is
 //! the emitter's, not an invalid input), and `Hip` answers `UnsupportedKernel` for every one,
-//! never a panic and never text. A variant on the declined list (`docs/PATENT-SWEEP.md`, board
+//! never a panic and never text. A variant on the declined list (the private patent record, board
 //! 434 C / 506) is refused **by name**; `Collective`, which now includes the exclusive
 //! Max/Min/Prod scans (Unpopped 0.58.4), is among them.
 //! **What it does not show:** a lowering of any variant; there is none. Which statement arm a
@@ -74,7 +74,7 @@ fn collective_is_declined_by_name_with_the_434c_marker() {
     let detail = refusal("Collective", &fx);
     assert!(detail.contains("`Collective`"), "{detail}");
     assert!(detail.contains("declined on AMD hardware"), "{detail}");
-    assert!(detail.contains("US8539204B2"), "{detail}");
+    assert!(detail.contains("board 434 C"), "{detail}");
 }
 
 /// Prints, for the U62 answer, what each fixture reaches. Run with `--nocapture`; asserts only

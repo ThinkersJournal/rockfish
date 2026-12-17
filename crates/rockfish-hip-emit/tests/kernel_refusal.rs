@@ -4,11 +4,10 @@
 //! **What this shows:** `Hip` lowers no kernel-layer (`KernelFn`) kernel; it answers the typed
 //! `LowerError::UnsupportedKernel`, never a panic and never text. A kernel containing one of
 //! NVIDIA's statements declined on AMD hardware (`MbarInit`, `MbarArrive`, `MbarCompleteTx`,
-//! `MbarWait`, `CopyBulk` on an mbarrier: US11803380B2; `WgmmaWait`: US12204897B2 and
-//! US12710961B2; `Tcgen05Commit`: US11803380B2 by the PM's extension; CireSnave's rulings of
+//! `MbarWait`, `CopyBulk` on an mbarrier (board 453), `WgmmaWait` (CireSnave's ruling),
+//! `Tcgen05Commit` (by the PM's extension); CireSnave's rulings of
 //! 2026-11-16), and the async-scheduling and barrier-aggregation statements `AsyncWait`,
-//! `CopyAsync`, `AsyncCommit`, `Collective` and `CollectiveTuple` (US12118382B2, US11294713B2,
-//! US8539204B2; board 434 C, CireSnave 2026-11-13), is refused **by name**, at any nesting depth. See `docs/PATENT-SWEEP.md`.
+//! `CopyAsync`, `AsyncCommit`, `Collective` and `CollectiveTuple` (board 434 C, CireSnave 2026-11-13), is refused **by name**, at any nesting depth. See the private patent record.
 //! **What it does not show:** that no other path lowers them; there is none: `lower` takes plans.
 
 use rockfish_hip_emit::Hip;
@@ -52,7 +51,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 bar: place(),
                 count: ScalarExpr::Const(1.0),
             },
-            "US11803380B2",
+            "board 453",
         ),
         (
             "MbarArrive",
@@ -60,7 +59,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 bar: place(),
                 tx: None,
             },
-            "US11803380B2",
+            "board 453",
         ),
         (
             "MbarCompleteTx",
@@ -68,7 +67,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 bar: place(),
                 bytes: ScalarExpr::Const(1.0),
             },
-            "US11803380B2",
+            "board 453",
         ),
         (
             "MbarWait",
@@ -76,7 +75,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 bar: place(),
                 parity: ScalarExpr::Const(0.0),
             },
-            "US11803380B2",
+            "board 453",
         ),
         (
             "CopyBulk",
@@ -86,10 +85,10 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 elems: 1,
                 bar: place(),
             },
-            "US11803380B2",
+            "board 453",
         ),
-        ("WgmmaWait", Stmt::WgmmaWait { pending: 0 }, "US12204897B2"),
-        ("AsyncWait", Stmt::AsyncWait { pending: 0 }, "US12118382B2"),
+        ("WgmmaWait", Stmt::WgmmaWait { pending: 0 }, "2026-11-16"),
+        ("AsyncWait", Stmt::AsyncWait { pending: 0 }, "board 434 C"),
         (
             "CopyAsync",
             Stmt::CopyAsync {
@@ -100,9 +99,9 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 cache: CacheHint::default(),
                 l2_prefetch: None,
             },
-            "US11294713B2",
+            "board 434 C",
         ),
-        ("AsyncCommit", Stmt::AsyncCommit, "US12118382B2"),
+        ("AsyncCommit", Stmt::AsyncCommit, "board 434 C"),
         (
             "Collective",
             Stmt::Collective {
@@ -111,7 +110,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 result: 0,
                 scope: Scope::Subgroup,
             },
-            "US8539204B2",
+            "board 434 C",
         ),
         (
             "CollectiveTuple",
@@ -121,12 +120,12 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 results: vec![0],
                 scope: Scope::Subgroup,
             },
-            "US8539204B2",
+            "board 434 C",
         ),
         (
             "Tcgen05Commit",
             Stmt::Tcgen05Commit { bar: place() },
-            "US11803380B2",
+            "board 453",
         ),
         (
             "CopyUnpack",
@@ -136,7 +135,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
                 groups: 1,
                 bar: place(),
             },
-            "US11803380B2",
+            "board 453",
         ),
     ]
 }

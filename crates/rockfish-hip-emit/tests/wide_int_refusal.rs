@@ -3,7 +3,7 @@
 //! **by name** before emitting. This is that check for `Hip::lower_kernel`: a kernel carrying a wide integer (as a buffer
 //! element, as a local, as the compute type) must be a typed `UnsupportedKernel` whose text names the dtype: never source, never a
 //! panic. Control: the same kernel shape over `I32` lowers, so the refusal is about the dtype. Lowering wide integers is NOT asked
-//! (the carry-flag emit hold, Intel US11531542B2, stands: IR and oracle are fine, emit is held).
+//! (the carry-flag emit hold, Intel , stands: IR and oracle are fine, emit is held).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 

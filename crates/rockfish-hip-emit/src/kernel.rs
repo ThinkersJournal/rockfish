@@ -478,7 +478,7 @@ impl Cx<'_> {
         d: usize,
     ) -> Result<(), LowerError> {
         let k = self.k;
-        let marker = "declined by name: board 434 C, US8539204B2 (only subgroup-scope shuffles, votes, reductions and broadcasts are lifted, board 506 A)";
+        let marker = "declined by name: board 434 C (only subgroup-scope shuffles, votes, reductions and broadcasts are lifted, board 506 A)";
         if scope != Scope::Subgroup {
             return Err(decline(
                 k,

@@ -117,7 +117,7 @@ impl Backend for Hip {
 
     /// Kernel-layer kernels: slice S1 lowers the skeleton subset (see `kernel.rs`), and every other
     /// kernel is `UnsupportedKernel` by name. A kernel
-    /// that contains an NVIDIA-only statement named in `docs/PATENT-SWEEP.md` is refused **by
+    /// that contains an NVIDIA-only statement named in the private patent record is refused **by
     /// name**, so the reason is the declined list, not a missing feature. Those statements are
     /// never lowered to a hardware operation on AMD hardware (CireSnave's rulings of 2026-11-16).
     fn lower_kernel(&self, kernel: &KernelFn) -> Result<GeneratedKernel, LowerError> {
@@ -211,7 +211,7 @@ fn lower_kernel_impl(
     if let Some((name, patent)) = first_declined(&kernel.body, wave.is_some()) {
         return Err(LowerError::UnsupportedKernel {
             detail: format!(
-                "hip backend: kernel `{}` contains `{name}`, an NVIDIA-only statement declined on AMD hardware ({patent}); see docs/PATENT-SWEEP.md",
+                "hip backend: kernel `{}` contains `{name}`, an NVIDIA-only statement declined on AMD hardware ({patent}); see the private patent record",
                 kernel.name
             ),
         });
@@ -276,8 +276,7 @@ impl Hip {
     /// states no target and so refuses every `Collective` by name), this lowers the subgroup
     /// collectives CireSnave's board 506 "A" lifted (shuffles, votes, reductions, broadcasts) on
     /// RDNA1-4 and CDNA1-5; scans, every block-scope collective, `CollectiveTuple`, GCN3 and Vega
-    /// stay declined by name (board 434 C, US8539204B2). Patent note: basis board 506 and
-    /// `docs/PATENT-SWEEP.md` US8539204B2 claims 1, 12 and 13, dated 2026-11-26. Text only:
+    /// stay declined by name (board 434 C). Basis: board 506, 2026-11-26. Text only:
     /// UNMEASURED on a device (no ROCm box).
     ///
     /// # Errors
@@ -296,26 +295,26 @@ impl Hip {
 }
 
 /// Patents behind the async-scheduling declines (board 431 hit 22, board 434 C).
-const ASYNC: &str = "US12118382B2, US11294713B2; board 434 C";
+const ASYNC: &str = "board 434 C";
 /// Patent behind the barrier-aggregation decline (board 431 hit 23, board 434 C).
-const BARRIER_AGG: &str = "US8539204B2; board 434 C";
+const BARRIER_AGG: &str = "board 434 C";
 
-/// The declined list (`docs/PATENT-SWEEP.md`): the first NVIDIA-only statement in `block`, at any
+/// The declined list (the private patent record): the first NVIDIA-only statement in `block`, at any
 /// nesting depth, with the patent that grounds it. The wildcard is deliberate and safe: this
 /// only chooses the refusal's wording, and `lower_kernel` refuses every kernel regardless.
 fn first_declined(block: &Block, lift: bool) -> Option<(&'static str, &'static str)> {
     for stmt in &block.0 {
         let hit = match stmt {
-            Stmt::MbarInit { .. } => Some(("MbarInit", "US11803380B2")),
-            Stmt::MbarArrive { .. } => Some(("MbarArrive", "US11803380B2")),
-            Stmt::MbarCompleteTx { .. } => Some(("MbarCompleteTx", "US11803380B2")),
-            Stmt::MbarWait { .. } => Some(("MbarWait", "US11803380B2")),
-            Stmt::CopyBulk { .. } => Some(("CopyBulk", "US11803380B2")),
-            Stmt::WgmmaWait { .. } => Some(("WgmmaWait", "US12204897B2, US12710961B2")),
+            Stmt::MbarInit { .. } => Some(("MbarInit", "board 453")),
+            Stmt::MbarArrive { .. } => Some(("MbarArrive", "board 453")),
+            Stmt::MbarCompleteTx { .. } => Some(("MbarCompleteTx", "board 453")),
+            Stmt::MbarWait { .. } => Some(("MbarWait", "board 453")),
+            Stmt::CopyBulk { .. } => Some(("CopyBulk", "board 453")),
+            Stmt::WgmmaWait { .. } => Some(("WgmmaWait", "CireSnave 2026-11-16")),
             Stmt::Tcgen05Commit { .. } => {
-                Some(("Tcgen05Commit", "US11803380B2, the PM's extension"))
+                Some(("Tcgen05Commit", "board 453, by the PM's extension"))
             }
-            Stmt::CopyUnpack { .. } => Some(("CopyUnpack", "US11803380B2")),
+            Stmt::CopyUnpack { .. } => Some(("CopyUnpack", "board 453")),
             Stmt::AsyncWait { .. } => Some(("AsyncWait", ASYNC)),
             Stmt::CopyAsync { .. } => Some(("CopyAsync", ASYNC)),
             Stmt::AsyncCommit => Some(("AsyncCommit", ASYNC)),
