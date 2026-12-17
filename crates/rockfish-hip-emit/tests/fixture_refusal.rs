@@ -3,7 +3,7 @@
 //!
 //! **What this shows:** each of the 52 fixtures passes Unpopped's own checker (so the refusal is
 //! the emitter's, not an invalid input), and `Hip` answers `UnsupportedKernel` for every one,
-//! never a panic and never text. A variant on the declined list (the private patent record, board
+//! never a panic and never text. A variant on the declined list (board
 //! 434 C / 506) is refused **by name**; `Collective`, which now includes the exclusive
 //! Max/Min/Prod scans (Unpopped 0.58.4), is among them.
 //! **What it does not show:** a lowering of any variant; there is none. Which statement arm a
@@ -110,9 +110,7 @@ S1-declined={s1:?}"
 
 /// Unpopped 0.62 `Tile*` statements (board 519 B) are declined by name, and so is the `Tile`
 /// memory space (its allocation). Control: `Barrier` lowers from the same fixture set. No
-/// MFMA/WMMA mapping is made; that waits for a design. Any text on these carries: lifted by
-/// CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance; no attorney; the
-/// Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read.
+/// MFMA/WMMA mapping is made; that waits for a design. Board 519 B: CireSnave 2026-11-26.
 #[test]
 fn tile_statements_and_space_are_declined_by_name() {
     let all = fixtures();

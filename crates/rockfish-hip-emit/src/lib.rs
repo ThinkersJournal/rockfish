@@ -117,7 +117,7 @@ impl Backend for Hip {
 
     /// Kernel-layer kernels: slice S1 lowers the skeleton subset (see `kernel.rs`), and every other
     /// kernel is `UnsupportedKernel` by name. A kernel
-    /// that contains an NVIDIA-only statement named in the private patent record is refused **by
+    /// that contains an NVIDIA-only statement on the declined list is refused **by
     /// name**, so the reason is the declined list, not a missing feature. Those statements are
     /// never lowered to a hardware operation on AMD hardware (CireSnave's rulings of 2026-11-16).
     fn lower_kernel(&self, kernel: &KernelFn) -> Result<GeneratedKernel, LowerError> {
@@ -208,10 +208,10 @@ fn lower_kernel_impl(
     wave: Option<u32>,
     arch: Option<&str>,
 ) -> Result<GeneratedKernel, LowerError> {
-    if let Some((name, patent)) = first_declined(&kernel.body, wave.is_some()) {
+    if let Some((name, reason)) = first_declined(&kernel.body, wave.is_some()) {
         return Err(LowerError::UnsupportedKernel {
             detail: format!(
-                "hip backend: kernel `{}` contains `{name}`, an NVIDIA-only statement declined on AMD hardware ({patent}); see the private patent record",
+                "hip backend: kernel `{}` contains `{name}`, an NVIDIA-only statement declined on AMD hardware ({reason})",
                 kernel.name
             ),
         });
@@ -302,13 +302,13 @@ impl Hip {
     }
 }
 
-/// Patents behind the async-scheduling declines (board 431 hit 22, board 434 C).
+/// Reason for the async-scheduling declines (board 431 hit 22, board 434 C).
 const ASYNC: &str = "board 434 C";
-/// Patent behind the barrier-aggregation decline (board 431 hit 23, board 434 C).
+/// Reason for the barrier-aggregation decline (board 431 hit 23, board 434 C).
 const BARRIER_AGG: &str = "board 434 C";
 
-/// The declined list (the private patent record): the first NVIDIA-only statement in `block`, at any
-/// nesting depth, with the patent that grounds it. The wildcard is deliberate and safe: this
+/// The declined list (the declined list): the first NVIDIA-only statement in `block`, at any
+/// nesting depth, with the reason it is declined. The wildcard is deliberate and safe: this
 /// only chooses the refusal's wording, and `lower_kernel` refuses every kernel regardless.
 fn first_declined(block: &Block, lift: bool) -> Option<(&'static str, &'static str)> {
     for stmt in &block.0 {
@@ -377,7 +377,7 @@ fn unlowered_place(p: &Place) -> Option<(&'static str, &'static str)> {
 
 /// Kernel-layer statements added in Unpopped 0.57.0 (and the byte places above) that this emitter
 /// has no lowering for, by name, at any nesting depth. Unlike [`first_declined`] these carry no
-/// patent ruling: the reason is only that nothing here lowers them (`Wgmma` and `Tcgen05Mma` with
+/// ruling: the reason is only that nothing here lowers them (`Wgmma` and `Tcgen05Mma` with
 /// their `a_layout`/`b_layout` fields included). The wildcard is deliberate and safe for the same
 /// reason as there.
 fn first_unlowered(block: &Block) -> Option<(&'static str, &'static str)> {
@@ -385,7 +385,7 @@ fn first_unlowered(block: &Block) -> Option<(&'static str, &'static str)> {
         let hit = match stmt {
             Stmt::ProxyFence { .. } => Some((
                 "ProxyFence",
-                "an NVIDIA async-proxy fence; decided 2026-11-27 (R7-D14, not a patent ruling): not lowered, no AMD async proxy read and `__threadfence_block` orders generic accesses only",
+                "an NVIDIA async-proxy fence; decided 2026-11-27 (R7-D14): not lowered, no AMD async proxy read and `__threadfence_block` orders generic accesses only",
             )),
             Stmt::Wgmma { .. } => Some((
                 "Wgmma",

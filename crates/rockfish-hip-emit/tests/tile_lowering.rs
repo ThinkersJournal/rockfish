@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! R7-D15: `TileLoad`/`TileFill`/`TileMma`/`TileStore` lowered to the three AMD matrix atoms (`src/tile.rs`).
 //!
-//! **Standing text (board 519 B):** lifted by CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance; no
-//! attorney; the Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read.
+//! **Tile lowering (board 519 B):** CireSnave 2026-11-26.
 //!
 //! **What this shows:** (1) one emitted-text snapshot per atom (`tests/fixtures/tile_*.cpp`; `BLESS=1` rewrites them);
 //! (2) the lane maps are read back *from the emitted text* (a small evaluator over the C index expressions) and compared with

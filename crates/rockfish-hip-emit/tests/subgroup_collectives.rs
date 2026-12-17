@@ -8,8 +8,7 @@
 //! collectives, a `Ballot` on a 64-lane wavefront, GCN3, Vega, an unlisted target, and a launch
 //! that does not state the subgroup size are each refused by name; the plain `lower_kernel`
 //! (no target) still refuses every `Collective`. **Does not show:** that a device runs it:
-//! UNMEASURED (no ROCm box). Basis: board 506 (2026-11-26) and the private patent record;
-//! not a clearance.
+//! UNMEASURED (no ROCm box). Basis: board 506 (2026-11-26).
 
 use std::path::PathBuf;
 use std::process::Command;

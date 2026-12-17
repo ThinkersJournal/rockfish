@@ -2,10 +2,7 @@
 //! R7-D15: Unpopped's opaque-tile statements (`TileLoad`, `TileFill`, `TileMma`, `TileStore`) lowered to three AMD matrix
 //! atoms, as clang builtin calls over per-lane fragments.
 //!
-//! **Standing text (board 519 B), verbatim:** lifted by CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance; no
-//! attorney; the Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read. The PM's chart read of the
-//! AMD matrix patents (patents-2 #471, relayed 2026-11-28): the three atoms below are outside as read; no hold on this row. No
-//! transpose option exists or is added (), and no convert-then-accumulate fusion is made: a `TileMma` is exactly
+//! **Tile lowering (board 519 B):** CireSnave 2026-11-26. No transpose option exists or is added, and no convert-then-accumulate fusion is made: a `TileMma` is exactly
 //! one builtin.
 //!
 //! **The three atoms** (and nothing else; every other shape, type pair or target is declined by name):

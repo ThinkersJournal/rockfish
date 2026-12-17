@@ -814,7 +814,7 @@ impl Cx<'_> {
             // We ignore it (emit nothing); a `__builtin_assume` lowering is a later row. Decision, not an ISA fact.
             Stmt::Assume { .. } => {}
             // Unpopped 0.66.0 `ScheduleHint`: a scheduling hint with no semantics; ignoring it is always correct (CHANGELOG).
-            // A `__builtin_amdgcn_sched_barrier(mask)` lowering is a later row and needs the patents lane's read first.
+            // A `__builtin_amdgcn_sched_barrier(mask)` lowering is a later row and is a later row.
             Stmt::ScheduleHint { .. } => {}
             Stmt::Break => self.line(d, "break;"),
             Stmt::Continue => self.line(d, "continue;"),

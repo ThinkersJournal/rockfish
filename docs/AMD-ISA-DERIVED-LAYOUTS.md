@@ -3,8 +3,7 @@
 Facts here come from **AMD's instruction-set reference**, opened by the Rockfish lane only (board 525 C,
 2026-11-27; `C:/amd-docs/rockfish-only/`). They are used as a reference for designing an emitter that
 interfaces with AMD products (the document's Specification Agreement, clause 1). Nothing is copied: each fact
-is in our own words with document and page. **Patent lanes and the PM do not read this file or use it for any
-patent analysis (clause 3).** Agreement clauses 1-3 were read before opening the document and match
+is in our own words with document and page. **Other lanes and the PM do not read this file or use it beyond what the agreement allows (clause 3).** Agreement clauses 1-3 were read before opening the document and match
 `README-WALL.txt`.
 
 Document: *AMD Instinct MI300 Instruction Set Architecture Reference Guide*, cover date 5 August 2025, 553

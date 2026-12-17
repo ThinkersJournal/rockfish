@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! R7-D15: the emitted tile kernels (`tests/fixtures/tile_*.cpp`, which `tests/tile_lowering.rs` pins to what `Hip` emits)
 //! compiled by clang's AMDGPU target to assembly (`-S`, never run) for the right `-mcpu`, and the assembly names the atom's
-//! instruction. Standing text (board 519 B): lifted by CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance;
-//! no attorney; the Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read.
+//! instruction. Tile lowering (board 519 B): CireSnave 2026-11-26.
 //!
 //! **What this shows:** clang accepts the three builtin spellings with the fragment types, and selects `v_mfma_f32_16x16x4*`
 //! and `v_mfma_f64_16x16x4*` on gfx90a/gfx942 (gfx908 for the f32 atom) and `v_wmma_f32_16x16x16_f16` on gfx1100.

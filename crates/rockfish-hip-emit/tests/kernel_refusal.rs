@@ -7,7 +7,7 @@
 //! `MbarWait`, `CopyBulk` on an mbarrier (board 453), `WgmmaWait` (CireSnave's ruling),
 //! `Tcgen05Commit` (by the PM's extension); CireSnave's rulings of
 //! 2026-11-16), and the async-scheduling and barrier-aggregation statements `AsyncWait`,
-//! `CopyAsync`, `AsyncCommit`, `Collective` and `CollectiveTuple` (board 434 C, CireSnave 2026-11-13), is refused **by name**, at any nesting depth. See the private patent record.
+//! `CopyAsync`, `AsyncCommit`, `Collective` and `CollectiveTuple` (board 434 C, CireSnave 2026-11-13), is refused **by name**, at any nesting depth.
 //! **What it does not show:** that no other path lowers them; there is none: `lower` takes plans.
 
 use rockfish_hip_emit::Hip;
@@ -143,7 +143,7 @@ fn declined() -> Vec<(&'static str, Stmt, &'static str)> {
 #[test]
 fn a_kernel_layer_kernel_is_refused_with_the_typed_error() {
     // A statement neither declined nor spelled by S1 is refused by the S1 lowerer, by name, not
-    // by the patent list: the control for the by-name tests below.
+    // by the declined list: the control for the by-name tests below.
     let detail = refusal(vec![Stmt::GridDepWait]);
     assert!(detail.contains("refusal_control"), "{detail}");
     assert!(detail.contains("statement `GridDepWait`"), "{detail}");
@@ -161,11 +161,11 @@ fn an_empty_kernel_now_lowers() {
 }
 
 #[test]
-fn every_declined_statement_is_refused_by_name_with_its_patent() {
-    for (name, stmt, patent) in declined() {
+fn every_declined_statement_is_refused_by_name_with_its_reason() {
+    for (name, stmt, reason) in declined() {
         let detail = refusal(vec![stmt]);
         assert!(detail.contains(&format!("`{name}`")), "{name}: {detail}");
-        assert!(detail.contains(patent), "{name}: {detail}");
+        assert!(detail.contains(reason), "{name}: {detail}");
         assert!(detail.contains("declined"), "{name}: {detail}");
     }
 }
@@ -200,7 +200,7 @@ fn a_declined_statement_is_found_inside_if_for_and_while() {
 }
 
 /// Unpopped 0.57.0 additions this emitter has no lowering for, refused by name with a reason
-/// (no patent ruling: the text says "no lowering", never "declined").
+/// (the text says "no lowering", never "declined").
 fn unlowered() -> Vec<(&'static str, Stmt)> {
     let raw = Place::Raw {
         buffer: 0,
@@ -337,7 +337,7 @@ fn the_0_57_additions_are_refused_by_name_with_a_reason_at_any_depth() {
         assert!(direct.contains("no lowering"), "{name}: {direct}");
         assert!(
             !direct.contains("declined"),
-            "{name}: no patent ruling is claimed: {direct}"
+            "{name}: the text says no lowering, never declined: {direct}"
         );
         let nested = refusal(vec![Stmt::If {
             cond: ScalarExpr::Const(1.0),

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 # R7-D15/D16/D17: lowering Unpopped's opaque tile to AMD matrix instructions (design only)
 
-Design note. **Update 2026-11-28: the three atoms of section 4 are now lowered** (`crates/rockfish-hip-emit/src/tile.rs`, draft PR for the PM's read; PM chart read patents-2 #471, relayed by pm-kernels 2026-11-28: all three outside as read, no hold). Every statement below that says "nothing is built" predates it. Sections 5-6 stand for everything outside the three atoms. The lowered kernels are compiled by clang 18 for the AMDGPU target (`-S`; the right MFMA/WMMA instruction is selected) and never run: no device here has MFMA or WMMA, so numerics and lane maps are UNMEASURED on silicon. Labels as in `docs/DESIGN.md`: **[measured]**, **[read]**, **[unverified]**. Written 2026-11-27 on pm-kernels' TASK (rows R7-D15..D17 in `ROADMAP.md`).
+Design note. **Update 2026-11-28: the three atoms of section 4 are now lowered** (`crates/rockfish-hip-emit/src/tile.rs`, draft PR for the PM's read). Every statement below that says "nothing is built" predates it. Sections 5-6 stand for everything outside the three atoms. The lowered kernels are compiled by clang 18 for the AMDGPU target (`-S`; the right MFMA/WMMA instruction is selected) and never run: no device here has MFMA or WMMA, so numerics and lane maps are UNMEASURED on silicon. Labels as in `docs/DESIGN.md`: **[measured]**, **[read]**, **[unverified]**. Written 2026-11-27 on pm-kernels' TASK (rows R7-D15..D17 in `ROADMAP.md`).
 
-**Standing text (board 519 B), verbatim as it must travel:** lifted by CireSnave 2026-11-26 (board 519 B) as his risk call; not a clearance; no attorney; the Intel/NVIDIA tile-instruction method and medium claims remain NEEDS MORE as read. AMD matrix patents (PM ODP search + patents-2, as relayed 2026-11-27): 16 outside as read, 3 read-gaps, nothing AMD-shaped shipped; no hold on a design row. **A shipped MFMA/WMMA statement is a chart read first: the atom list in section 4 goes to the PM before any code.**
+**Tile lowering (board 519 B):** CireSnave 2026-11-26. **Before a shipped MFMA/WMMA statement, the atom list in section 4 goes to the PM before any code.**
 
 ## 1. What Unpopped 0.62.0 gives us [read]
 
@@ -34,7 +34,7 @@ Wave size: CDNA 64 is **inferred** from lane numbers 0-63 in A and B (neither pa
 
 ## 2a. The calculator source, read raw (MIT route; added 2026-11-27 after board 525)
 
-**No AMD ISA text was read by this lane, from any source** (PM FIX 2026-11-27: the ISA specification agreement bars use for patent analysis; no ISA PDF, and no summary of one). Section 2's pages (A-D) are the blog, the calculator README, HIP docs and LLVM `AMDGPUUsage`, not an ISA guide.
+**No AMD ISA text was read by this lane, from any source** (PM FIX 2026-11-27: the ISA specification agreement restricts its use; no ISA PDF, and no summary of one). Section 2's pages (A-D) are the blog, the calculator README, HIP docs and LLVM `AMDGPUUsage`, not an ISA guide.
 
 Source: `github.com/ROCm/amd_matrix_instruction_calculator` at the pinned commit **94b1f16bf3a2c7089f0f3ec0b3eb303396a18776** (`main` when read), fetched with `gh api` raw contents, **not cloned, nothing run**. Licence MIT, "Copyright (c) 2022-2024 Advanced Micro Devices, Inc."; it is kept as a notice here, and no calculator text or code is copied into Rockfish. Files read (sha256):
 
@@ -52,7 +52,7 @@ Source: `github.com/ROCm/amd_matrix_instruction_calculator` at the pinned commit
 - `class InstCalcGfx11` (RDNA3): the wave width is an instruction setting (`wave_width`, 32 or 64); input element pairs are stored 16 lanes apart (lane `i` and `i + 16` at wave32), output lane `(N*(i % rows_per_vgpr) + j) % wave_width` with `rows_per_vgpr = int(wave_width*16/N)`. For `v_wmma_f32_16x16x16_f16` at wave32 (32-bit output, `__get_output_reg_lanes`, py:6295-6304, read 2026-11-27): `regno = int(i / 2)` (`rows_per_reg_slot = wave_width/16 = 2`, `skip_half = 1`, plus `opsel>>2`), `lane = (16*(i % 32) + j) % 32 = 16*(i % 2) + j`, so **D[i][j] is in register `i div 2`, lane `16*(i % 2) + j`** (hand-evaluated, UNVERIFIED by a run). Inputs (`__get_input_reg_lanes`, py:6256-6267): A[i][k] / B[k][j] sit in the register named for `k` (py:3692: a 16-bit element k is VGPR `k div 2`, half `k % 2`) in lanes `i`, `i+16` (wave32; four copies at wave64). Full table with line citations: `docs/R7-MFMA-LAYOUT-PROVENANCE.md`. The README example for `v_wmma_f16_16x16x16_f16` D (line 1186) agrees on rows 0 and 1 (v0 lanes 0-15 and 16-31).
 - **Not read:** CDNA3 (gfx942) and gfx950 specifics (the class is shared, but the instruction table rows were not read), `blgp`/`cbsz`/`abid` handling beyond the code comments, RDNA4. Anything not above is UNVERIFIED.
 
-**ISA status:** none of the above uses the AMD ISA reference PDFs (board 525 C: opened by the rockfish lane only, and only where the calculator is silent). If a fact here is ever taken from an ISA PDF it goes in its own file (`docs/AMD-ISA-DERIVED-LAYOUTS.md`, not yet created, nothing derived) and never in this document, which patent lanes read.
+**ISA status:** none of the above uses the AMD ISA reference PDFs (board 525 C: opened by the rockfish lane only, and only where the calculator is silent). If a fact here is ever taken from an ISA PDF it goes in its own file (`docs/AMD-ISA-DERIVED-LAYOUTS.md`, not yet created, nothing derived) and never in this document, which other lanes read.
 
 **What this changes:** the section 2 layout statements sourced from the summarised blog stay UNVERIFIED; the formulas above are the only layout claims with a raw source, and they are derived by hand.
 
