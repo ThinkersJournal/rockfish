@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-12-17 (allocated by pm-assist; **Breaking**: Unpopped repin to 0.58)
 
 - **Breaking (Unpopped 0.143.12).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.66.0 -> 0.143.12; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `ConstInt` is `i128` upstream (an `i64`-typed `ConstInt` spelling was widened and range-checked); `TileLoad`/`TileStore` gain `transpose` (declined by name when true). New by-name declines with negative-control tests: `Stmt::LaunchGrid` and `KernelFn::max_depth`; `Tcgen05Alloc`, `Tcgen05Dealloc`, `Tcgen05RelinquishPermit` and `Tcgen05Ld` now say they are declined by board 615 (NVIDIA-only, no AMD analogue read). `tree-sitter` 0.27.1 -> 0.27.3; `rust-version` 1.88 -> 1.90 (the new dependency floor).
 - Refusal text, source comments and tests now cite boards for each by-name decline; an obsolete notes file was removed.
