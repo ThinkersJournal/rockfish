@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 - 2026-12-20 (allocated by pm-assist; additive, not breaking)
 
 - `rockfish-hip-emit` spells the 22 libm members of `UnaryOp`/`BinaryOp` it previously declined (Erfinv, Erfcinv, Erfcx, Normcdf, Normcdfinv, Tgamma, Sinpi, Cospi, J0, J1, Y0, Y1, CylBesselI0/I1, RoundAway, Hypot, Rhypot, RemIeee, Fdim, Ldexp, Jn, Yn) as C calls; `Ldexp`/`Jn`/`Yn` cast their integer-valued operand to `int`. UNVERIFIED: text only, names taken from the C/CUDA names the IR cites; not compiled by hipcc, not run on a device.
 
