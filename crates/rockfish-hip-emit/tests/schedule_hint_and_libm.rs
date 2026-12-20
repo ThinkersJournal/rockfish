@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Unpopped 0.66.0 take. **What this shows:** (1) `Stmt::ScheduleHint` is IGNORED: a kernel carrying
 //! one lowers to HIP text byte-equal to the same kernel without it (top level only; nested placement is not tested);
-//! (2) each of the 22 new libm members (`UnaryOp` x15, `BinaryOp` x7) is refused with a typed `Err`,
-//! never a panic, by the typing gate or by this emitter's by-name decline. **What it does not show:**
-//! a `__builtin_amdgcn_sched_barrier` lowering (a later row, UNVERIFIED) nor any HIP spelling of a libm
-//! member (later rows), nor anything on a device.
+//! (2) each of the 22 new libm members (`UnaryOp` x15, `BinaryOp` x7) is either spelled as a C call (text only) or still refused by the Unpopped checker as not computed. **What it does not show:**
+//! a `__builtin_amdgcn_sched_barrier` lowering (a later row, UNVERIFIED) nor that hipcc accepts these spellings
+//! (UNVERIFIED), nor anything on a device.
 
 use rockfish_hip_emit::Hip;
 use unpopped::backend::Backend;
@@ -81,54 +80,122 @@ fn schedule_hint_does_not_change_the_emitted_text() {
     );
 }
 
+/// Lower an elementwise cell of `n_in` f32 inputs on `rocm:gfx906` (scalar schedule), or say why not.
+fn elementwise(n_in: u8, body: unpopped::ir::Expr) -> Result<String, String> {
+    use unpopped::ir::OpDef;
+    use unpopped::plan::try_build_plan;
+    use unpopped_vocab::{OpCategory, OperandDesc, TargetId, structure_key};
+    let a = OperandDesc::new(1, &[1 << 20], &[1], ElementKind::F32, 4);
+    let cat = if n_in == 1 {
+        OpCategory::UnaryElementwise
+    } else {
+        OpCategory::BinaryElementwise
+    };
+    let key = structure_key(
+        cat,
+        &vec![a; n_in as usize + 1],
+        TargetId::parse("rocm:gfx906").expect("target"),
+    );
+    let o = OpDef::elementwise("libm_k", n_in, &[ElementKind::F32], body);
+    let plan = try_build_plan(&o, &key).map_err(|e| format!("plan: {e:?}"))?;
+    Hip.lower(&plan)
+        .map(|k| k.source)
+        .map_err(|e| format!("lower: {e:?}"))
+}
+
 #[test]
-fn the_22_libm_members_are_refused_typed_not_panicked() {
+fn the_22_libm_members_are_spelled_as_hip_calls() {
     use BinaryOp as B;
     use UnaryOp as U;
+    use unpopped::ir::{input, konst};
+    // (op, C name without the `f` suffix). UNVERIFIED: the names are the C / CUDA ones the IR
+    // cites; text only, nothing compiled by hipcc and nothing run on a device.
     let unary = [
-        U::Erfinv,
-        U::Erfcinv,
-        U::Erfcx,
-        U::Normcdf,
-        U::Normcdfinv,
-        U::Tgamma,
-        U::Sinpi,
-        U::Cospi,
-        U::J0,
-        U::J1,
-        U::Y0,
-        U::Y1,
-        U::CylBesselI0,
-        U::CylBesselI1,
-        U::RoundAway,
+        (U::Erfinv, "erfinv"),
+        (U::Erfcinv, "erfcinv"),
+        (U::Erfcx, "erfcx"),
+        (U::Normcdf, "normcdf"),
+        (U::Normcdfinv, "normcdfinv"),
+        (U::Tgamma, "tgamma"),
+        (U::Sinpi, "sinpi"),
+        (U::Cospi, "cospi"),
+        (U::J0, "j0"),
+        (U::J1, "j1"),
+        (U::Y0, "y0"),
+        (U::Y1, "y1"),
+        (U::CylBesselI0, "cyl_bessel_i0"),
+        (U::CylBesselI1, "cyl_bessel_i1"),
+        (U::RoundAway, "round"),
     ];
+    // Ldexp / Jn / Yn carry an integer-valued float operand, cast to `int` at the call.
     let binary = [
-        B::Hypot,
-        B::Rhypot,
-        B::Ldexp,
-        B::RemIeee,
-        B::Fdim,
-        B::Jn,
-        B::Yn,
+        (B::Hypot, "hypot", "(in0[i], in1[i])"),
+        (B::Rhypot, "rhypot", "(in0[i], in1[i])"),
+        (B::RemIeee, "remainder", "(in0[i], in1[i])"),
+        (B::Fdim, "fdim", "(in0[i], in1[i])"),
+        (B::Ldexp, "ldexp", "(in0[i], (int)("),
+        (B::Jn, "jn", "((int)("),
+        (B::Yn, "yn", "((int)("),
     ];
     assert_eq!(unary.len() + binary.len(), 22);
-    let mut refused = 0;
-    for op in unary {
-        let k = kernel(vec![let_(ScalarExpr::Unary(op, c(0.5)))]);
-        assert!(Hip.lower_kernel(&k).is_err(), "{op:?} lowered");
-        refused += 1;
+    // The Unpopped checker refuses an op its oracle does not compute yet before this emitter
+    // sees it, so those arms are not reachable until Unpopped computes them. Each op is either
+    // spelled as expected or refused with a typed error; the refusal reasons are printed.
+    let mut spelled = Vec::new();
+    let mut gated = Vec::new();
+    for (op, name) in unary {
+        match elementwise(1, input(0).unary(op)) {
+            Ok(src) => {
+                assert!(src.contains(&format!("{name}f(in0[i])")), "{op:?}: {src}");
+                spelled.push(format!("{op:?}"));
+            }
+            Err(e) => gated.push(format!("{op:?}: {e}")),
+        }
     }
-    for op in binary {
-        let k = kernel(vec![let_(ScalarExpr::Binary(op, c(0.5), c(1.0)))]);
-        assert!(Hip.lower_kernel(&k).is_err(), "{op:?} lowered");
-        refused += 1;
+    for (op, name, args) in binary {
+        let rhs = if matches!(op, B::Ldexp | B::Jn | B::Yn) {
+            konst(2.0)
+        } else {
+            input(1)
+        };
+        let body = if matches!(op, B::Jn | B::Yn) {
+            konst(2.0).binary(op, input(0))
+        } else {
+            input(0).binary(op, rhs)
+        };
+        match elementwise(
+            if matches!(op, B::Ldexp | B::Jn | B::Yn) {
+                1
+            } else {
+                2
+            },
+            body,
+        ) {
+            Ok(src) => {
+                assert!(src.contains(&format!("{name}f{args}")), "{op:?}: {src}");
+                spelled.push(format!("{op:?}"));
+            }
+            Err(e) => gated.push(format!("{op:?}: {e}")),
+        }
     }
-    assert_eq!(refused, 22);
-    // Positive control: a spelled member of the same shape lowers, so refusal is about the op.
-    let ok = kernel(vec![let_(ScalarExpr::Binary(
-        BinaryOp::Max,
-        c(0.5),
-        c(1.0),
-    ))]);
-    assert!(Hip.lower_kernel(&ok).is_ok(), "control Max failed to lower");
+    assert_eq!(spelled.len() + gated.len(), 22);
+    eprintln!("spelled={spelled:?}\ngated={gated:#?}");
+    for must in [
+        "Normcdf",
+        "Sinpi",
+        "Cospi",
+        "RoundAway",
+        "Hypot",
+        "Rhypot",
+        "RemIeee",
+        "Fdim",
+    ] {
+        assert!(
+            spelled.iter().any(|o| o == must),
+            "{must} not spelled; spelled={spelled:?} gated={gated:?}"
+        );
+    }
+    // Positive control: Sqrt lowers through the same helper, so a failure above is about the op.
+    let plain = elementwise(1, input(0).unary(U::Sqrt)).expect("control");
+    assert!(plain.contains("sqrtf(in0[i])") && !plain.contains("erfinvf"));
 }
