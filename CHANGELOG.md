@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 - 2026-12-20 (allocated by pm-assist; additive, not breaking)
+
+- `rockfish-hip-emit` spells the 22 libm members of `UnaryOp`/`BinaryOp` it previously declined (Erfinv, Erfcinv, Erfcx, Normcdf, Normcdfinv, Tgamma, Sinpi, Cospi, J0, J1, Y0, Y1, CylBesselI0/I1, RoundAway, Hypot, Rhypot, RemIeee, Fdim, Ldexp, Jn, Yn) as C calls; `Ldexp`/`Jn`/`Yn` cast their integer-valued operand to `int`. UNVERIFIED: text only, names taken from the C/CUDA names the IR cites; not compiled by hipcc, not run on a device.
+
 ## 0.10.0 - 2026-12-17 (allocated by pm-assist; **Breaking**: Unpopped repin to 0.58)
 
 - **Breaking (Unpopped 0.143.12).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.66.0 -> 0.143.12; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `ConstInt` is `i128` upstream (an `i64`-typed `ConstInt` spelling was widened and range-checked); `TileLoad`/`TileStore` gain `transpose` (declined by name when true). New by-name declines with negative-control tests: `Stmt::LaunchGrid` and `KernelFn::max_depth`; `Tcgen05Alloc`, `Tcgen05Dealloc`, `Tcgen05RelinquishPermit` and `Tcgen05Ld` now say they are declined by board 615 (NVIDIA-only, no AMD analogue read). `tree-sitter` 0.27.1 -> 0.27.3; `rust-version` 1.88 -> 1.90 (the new dependency floor).

@@ -1948,6 +1948,25 @@ fn unary(fp: Fp, op: UnaryOp, x: &str) -> Result<Spelling, LowerError> {
         UnaryOp::Ceil => f("ceil"),
         UnaryOp::Trunc => f("trunc"),
         UnaryOp::Exp2 => f("exp2"),
+        // The 15 unary members of the libm set (Unpopped 0.66.0). Each name is the C / CUDA name the
+        // IR's doc cites, which HIP's device math library also provides. UNVERIFIED: no HIP header
+        // declaring these is vendored here and nothing was compiled or run on a device.
+        UnaryOp::Erfinv => f("erfinv"),
+        UnaryOp::Erfcinv => f("erfcinv"),
+        UnaryOp::Erfcx => f("erfcx"),
+        UnaryOp::Normcdf => f("normcdf"),
+        UnaryOp::Normcdfinv => f("normcdfinv"),
+        UnaryOp::Tgamma => f("tgamma"),
+        UnaryOp::Sinpi => f("sinpi"),
+        UnaryOp::Cospi => f("cospi"),
+        UnaryOp::J0 => f("j0"),
+        UnaryOp::J1 => f("j1"),
+        UnaryOp::Y0 => f("y0"),
+        UnaryOp::Y1 => f("y1"),
+        UnaryOp::CylBesselI0 => f("cyl_bessel_i0"),
+        UnaryOp::CylBesselI1 => f("cyl_bessel_i1"),
+        // Ties away from zero (C `round`), not `Round` (rint, ties to even).
+        UnaryOp::RoundAway => f("round"),
         other => declined_op(
             DeclinedOp::Unary(other),
             "no HIP spelling decided for this unary op in rockfish-hip-emit",
@@ -1975,6 +1994,26 @@ fn binary(fp: Fp, op: BinaryOp, a: &str, b: &str) -> Result<Spelling, LowerError
         BinaryOp::Pow => f("pow"),
         BinaryOp::Atan2 => f("atan2"),
         BinaryOp::Copysign => f("copysign"),
+        // The 7 binary members of the libm set (Unpopped 0.66.0); UNVERIFIED as for `unary`.
+        BinaryOp::Hypot => f("hypot"),
+        BinaryOp::Rhypot => f("rhypot"),
+        // IEEE remainder (ties to even), C `remainder`; not `fmod`.
+        BinaryOp::RemIeee => f("remainder"),
+        BinaryOp::Fdim => f("fdim"),
+        // The IR carries the exponent / order as an integer-valued float (the type gate refuses
+        // anything else), so it is cast to `int` at the call.
+        BinaryOp::Ldexp => Ok(Spelling::Spelled(format!(
+            "ldexp{}({a}, (int)({b}))",
+            fp.sfx()
+        ))),
+        BinaryOp::Jn => Ok(Spelling::Spelled(format!(
+            "jn{}((int)({a}), {b})",
+            fp.sfx()
+        ))),
+        BinaryOp::Yn => Ok(Spelling::Spelled(format!(
+            "yn{}((int)({a}), {b})",
+            fp.sfx()
+        ))),
         other => declined_op(
             DeclinedOp::Binary(other),
             "no HIP spelling decided for this binary op in rockfish-hip-emit",
