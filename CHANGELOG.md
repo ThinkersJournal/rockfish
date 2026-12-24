@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking (Unpopped 0.157.1).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.143.12 -> 0.157.1; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `cargo build --workspace --all-targets` is clean (no errors, no warnings); tests not yet run at this commit. `thiserror` 2.0.21 -> 2.0.24, `syn` req 3 -> 3.0.10 (gen-bindings). `rust-version` stays 1.90 (the dependency floor).
+
 ## 0.10.2 - 2026-12-21 (allocated by pm-assist; docs only, not breaking)
 
 - Docs: ROADMAP row R7-D25 for the sched_barrier lowering.

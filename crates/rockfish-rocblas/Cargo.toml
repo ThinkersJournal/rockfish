@@ -15,7 +15,7 @@ rockfish-hip = { path = "../rockfish-hip", version = "0.10.2" }
 rockfish-hip-sys = { path = "../rockfish-hip-sys", version = "0.10.2" }
 rockfish-rocblas-sys = { path = "../rockfish-rocblas-sys", version = "0.10.2" }
 half = { version = "2.7.1", optional = true, default-features = false }
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 
 [features]
 # GEMM on `half::f16` and `half::bf16` (and `DeviceRepr` for them, via `rockfish-hip`).

@@ -12,4 +12,4 @@ repository.workspace = true
 [dependencies]
 rockfish-core = { path = "../rockfish-core", version = "0.10.2" }
 rockfish-hiprtc-sys = { path = "../rockfish-hiprtc-sys", version = "0.10.2" }
-thiserror = "2.0.21"
+thiserror = "2.0.24"
