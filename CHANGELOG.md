@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 - 2026-12-25 (allocated by pm-assist; BREAKING: pre-1.0 minor bump)
+
+- **Breaking (Unpopped 0.166.9).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.143.12 -> 0.166.9; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `Frontend::new` no longer names math calls (0.166): `rockfish-hip-parse` now supplies its own HIP unary/binary tables through `Frontend::with_intrinsics` (same spellings as before; `__expf`-style fast-math stays unlifted). `Stmt::Tcgen05Mma` gained `a_tmem` and `collector_a` (test updated); the published fixture set is 128 (was 121), all landing in existing refusal arms. `cargo build --workspace --all-targets` clean; `cargo test --workspace` passes. `thiserror` 2.0.21 -> 2.0.24, `syn` req 3 -> 3.0.10 (gen-bindings). `rust-version` stays 1.90. UNMEASURED on a device.
+
 ## 0.10.2 - 2026-12-21 (allocated by pm-assist; docs only, not breaking)
 
 - Docs: ROADMAP row R7-D25 for the sched_barrier lowering.

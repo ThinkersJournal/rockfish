@@ -46,7 +46,7 @@ fn every_fixture_is_checker_valid() {
     let all = fixtures();
     assert_eq!(
         all.len(),
-        121,
+        128,
         "the published fixture set is one per Stmt variant"
     );
     for (name, fx) in &all {
@@ -102,7 +102,7 @@ S1-declined={s1:?}"
     eprintln!("checker-refused={checker:?}");
     assert_eq!(
         lowered.len() + declined + unlowered + s1.len() + checker.len(),
-        121
+        128,
     );
     assert_eq!(declined, 13);
     assert_eq!(unlowered, 9);
