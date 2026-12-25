@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Breaking (Unpopped 0.157.1).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.143.12 -> 0.157.1; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `cargo build --workspace --all-targets` is clean (no errors, no warnings); workspace tests pass; `tests/fixture_refusal.rs` fixture count 121 -> 126 (Unpopped 0.157.1 publishes 5 more `Stmt` fixtures, all landing in existing refusal arms). `thiserror` 2.0.21 -> 2.0.24, `syn` req 3 -> 3.0.10 (gen-bindings). `rust-version` stays 1.90 (the dependency floor).
+- **Breaking (Unpopped 0.166.9).** Repin `unpopped`, `unpopped-vocab`, `unpopped-convert` 0.143.12 -> 0.166.9; `rockfish-hip-emit` and `rockfish-hip-parse` take that number. `Frontend::new` no longer names math calls (0.166): `rockfish-hip-parse` now supplies its own HIP unary/binary tables through `Frontend::with_intrinsics` (same spellings as before; `__expf`-style fast-math stays unlifted). `Stmt::Tcgen05Mma` gained `a_tmem` and `collector_a` (test updated); the published fixture set is 128 (was 121), all landing in existing refusal arms. `cargo build --workspace --all-targets` clean; `cargo test --workspace` passes. `thiserror` 2.0.21 -> 2.0.24, `syn` req 3 -> 3.0.10 (gen-bindings). `rust-version` stays 1.90. UNMEASURED on a device.
 
 ## 0.10.2 - 2026-12-21 (allocated by pm-assist; docs only, not breaking)
 

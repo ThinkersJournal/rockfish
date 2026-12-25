@@ -280,6 +280,8 @@ fn unlowered() -> Vec<(&'static str, Stmt)> {
                 negate_b: false,
                 block_scale: None,
                 disable_output_lane: [0; 4],
+                a_tmem: None,
+                collector_a: None,
             },
         ),
         ("Tcgen05Alloc", Stmt::Tcgen05Alloc { d: 0, ncols: 32 }),
