@@ -4,8 +4,9 @@
 //!
 //! **Spelled:** parameters (buffers and scalars), locals, `Let`, `Load`, `Assign`, `Store`,
 //! `If`, `For`, `While`, `Break`, `Continue`, `Return`, and the expressions `Const`, `ConstInt`,
-//! `Local`, `Exec` (thread, block, block-dim and grid-dim ids), `Add`, `Sub`, `Mul`, `Div` at
-//! a float type, and the six comparisons `CmpEq`..`CmpGe` (`(a < b) ? 1 : 0`, in the operand
+//! `Local`, `Exec` (thread, block, block-dim and grid-dim ids), `Add`, `Sub`, `Mul`, `Div`,
+//! `Shl`, `Shr`, `BitAnd`, `BitOr` and `BitXor` at an integer type (integer `Div` and the shifts
+//! follow Unpopped's total rule, `docs/int-div-shift-semantics.md`), and the six comparisons `CmpEq`..`CmpGe` (`(a < b) ? 1 : 0`, in the operand
 //! dtype, NaN as the C operators; Unpopped's `BinaryOp` doc), at `f32`, `f64`, `i32`, `i64`, `u32` and `u64`. **Tiles (R7-D15):** with a stated
 //! target the four `Tile*` statements lower to three AMD matrix atoms (`tile.rs`). **Everything else is declined by
 //! name** with a typed `UnsupportedKernel` (statement, expression, place, dtype, parameter kind,
@@ -36,6 +37,7 @@ use unpopped::kernel::{
 use unpopped::kernel_interface::KernelInterface;
 use unpopped_vocab::ElementKind;
 
+use crate::Fp;
 use crate::tile::{Role, TilePlan};
 
 fn decline(kernel: &KernelFn, what: impl std::fmt::Display) -> LowerError {
@@ -71,6 +73,15 @@ const fn cmp_op(op: BinaryOp) -> Option<&'static str> {
         BinaryOp::CmpGe => Some(">="),
         _ => None,
     }
+}
+
+/// The integer operators the kernel layer types by their left operand: the total shifts and the
+/// bitwise three.
+const fn is_int_op(op: BinaryOp) -> bool {
+    matches!(
+        op,
+        BinaryOp::Shl | BinaryOp::Shr | BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor
+    )
 }
 
 const fn is_float(ek: ElementKind) -> bool {
@@ -120,7 +131,9 @@ impl Cx<'_> {
                 }
                 Ok(d.elem)
             }
-            ScalarExpr::Binary(op, a, _) if cmp_op(*op).is_some() => self.ty_of(a),
+            ScalarExpr::Binary(op, a, _) if cmp_op(*op).is_some() || is_int_op(*op) => {
+                self.ty_of(a)
+            }
             ScalarExpr::Binary(BinaryOp::Max | BinaryOp::Min, a, _)
             | ScalarExpr::Unary(UnaryOp::Neg | UnaryOp::Abs, a)
             | ScalarExpr::Select(_, a, _) => self.ty_of(a),
@@ -238,6 +251,21 @@ impl Cx<'_> {
                     format!("(({x}) {c} ({y}) ? ({x}) : ({y}))")
                 })
             }
+            ScalarExpr::Binary(op, a, b) if is_int_op(*op) => {
+                let ek = self.ty_of(e)?;
+                self.spelled(ek, "a shift or bitwise operand")?;
+                let fp = Fp::of(ek).filter(|f| f.is_int()).ok_or_else(|| {
+                    decline(self.k, format!("`{op:?}` at {ek:?} (integer types only)"))
+                })?;
+                let (x, y) = (self.expr(a)?, self.expr(b)?);
+                Ok(match op {
+                    BinaryOp::Shl => format!("rockfish_shl_{}({x}, {y})", fp.tag()),
+                    BinaryOp::Shr => format!("rockfish_shr_{}({x}, {y})", fp.tag()),
+                    BinaryOp::BitAnd => format!("(({x}) & ({y}))"),
+                    BinaryOp::BitOr => format!("(({x}) | ({y}))"),
+                    _ => format!("(({x}) ^ ({y}))"),
+                })
+            }
             ScalarExpr::Unary(UnaryOp::Neg, a) => {
                 let ek = self.ty_of(e)?;
                 let (t, unsigned) = self.spelled(ek, "a `Neg`")?;
@@ -285,14 +313,13 @@ impl Cx<'_> {
             ScalarExpr::Mul(a, b) => self.arith(e, a, b, '*'),
             ScalarExpr::Div(a, b) => {
                 let ek = self.ty_of(e)?;
-                if !is_float(ek) {
-                    return Err(decline(
-                        self.k,
-                        format!("integer `Div` at {ek:?} (total-division rule not lowered in S1)"),
-                    ));
-                }
                 self.spelled(ek, "a `Div`")?;
-                Ok(format!("({} / {})", self.expr(a)?, self.expr(b)?))
+                let (x, y) = (self.expr(a)?, self.expr(b)?);
+                Ok(match Fp::of(ek).filter(|f| f.is_int()) {
+                    // Guarded helper: a zero divisor and signed `MIN / -1` are never divided.
+                    Some(fp) => format!("rockfish_div_{}({x}, {y})", fp.tag()),
+                    None => format!("({x} / {y})"),
+                })
             }
             ScalarExpr::Unary(op @ (UnaryOp::Popc | UnaryOp::Clz | UnaryOp::Brev), _) => {
                 Err(decline(
@@ -970,6 +997,9 @@ pub(crate) fn lower(
     }
     let mut s = String::from("#include <hip/hip_runtime.h>\n\n");
     s.push_str(&cx.tile_typedefs());
+    for fp in [Fp::I32, Fp::I64, Fp::U32, Fp::U64] {
+        s.push_str(&fp.helpers(&body));
+    }
     let _ = writeln!(s, "extern \"C\" __global__ void {name}(");
     let _ = writeln!(s, "    {}", sig.join(",\n    "));
     s.push_str(") {\n");
