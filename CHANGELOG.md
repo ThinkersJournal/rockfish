@@ -4,6 +4,7 @@
 
 - **docs:** ROADMAP R6-A1 marked done: `tools/check-package-files.py` reports 17 of 17 packages OK.
 - **New crate `rockfish-hipblaslt`** (additive): safe layer over hipBLASLt, modelled on `rockfish-rocblas`: a `Handle` on a device or stream, `gemm` and `gemm_strided_batched` for `f32`, `f64` and (feature `half`) `f16`/`bf16`, column-major, with shape, buffer-length and device checks before the library is called. The handle owns the workspace and waits for its stream before replacing or freeing it. UNVERIFIED: no handle has been created and no GEMM has run on any machine.
+- **New crate `rockfish-rocfft`** (additive): safe layer over rocFFT: a `Plan` on a device or stream for complex and real transforms of one to three dimensions, batched, `f32` and `f64`, default contiguous layout, with an optional scale factor; spec, buffer-length and device checks run before the library is called. The plan owns its work buffer and waits for its stream before freeing it. In-place real transforms are not offered. UNVERIFIED: no plan has been created or executed on any machine.
 
 ## 0.11.1 - 2026-12-28 (allocated by pm-assist; additive, not breaking)
 
