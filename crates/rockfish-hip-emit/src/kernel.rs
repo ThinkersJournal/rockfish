@@ -88,6 +88,12 @@ const fn is_float(ek: ElementKind) -> bool {
     matches!(ek, ElementKind::F32 | ElementKind::F64)
 }
 
+/// [`is_float`], plus the tile-only `f16`: for operators whose integer spelling would change a
+/// float's NaN or signed-zero behaviour.
+const fn is_float_value(ek: ElementKind) -> bool {
+    is_float(ek) || matches!(ek, ElementKind::F16)
+}
+
 /// The leading identifier of a `Debug` rendering: the variant name.
 fn variant<T: std::fmt::Debug>(v: &T) -> String {
     format!("{v:?}")
@@ -243,7 +249,7 @@ impl Cx<'_> {
                 };
                 let _ = name;
                 // Operands appear several times: every expression this lowerer builds is pure.
-                Ok(if is_float(ek) {
+                Ok(if is_float_value(ek) {
                     // NaN-propagating, the first operand on ties (the IR's `Max`/`Min`, not C `fmax`).
                     format!("({x} != {x} ? {x} : ({y} != {y} ? {y} : ({x} {cmp} {y} ? {x} : {y})))")
                 } else {
@@ -270,7 +276,7 @@ impl Cx<'_> {
                 let ek = self.ty_of(e)?;
                 let (t, unsigned) = self.spelled(ek, "a `Neg`")?;
                 let x = self.expr(a)?;
-                Ok(match (is_float(ek), unsigned) {
+                Ok(match (is_float_value(ek), unsigned) {
                     (true, _) => format!("(-{x})"),
                     (false, Some(u)) => format!("(({t})(0u - ({u})({x})))"),
                     (false, None) => format!("(({t})(({t})0 - ({x})))"),
@@ -315,11 +321,13 @@ impl Cx<'_> {
                 let ek = self.ty_of(e)?;
                 self.spelled(ek, "a `Div`")?;
                 let (x, y) = (self.expr(a)?, self.expr(b)?);
-                Ok(match Fp::of(ek).filter(|f| f.is_int()) {
+                match Fp::of(ek).filter(|f| f.is_int()) {
                     // Guarded helper: a zero divisor and signed `MIN / -1` are never divided.
-                    Some(fp) => format!("rockfish_div_{}({x}, {y})", fp.tag()),
-                    None => format!("({x} / {y})"),
-                })
+                    Some(fp) => Ok(format!("rockfish_div_{}({x}, {y})", fp.tag())),
+                    None if is_float(ek) => Ok(format!("({x} / {y})")),
+                    // `f16` is spelled for tiles only, and its division is not decided.
+                    None => Err(decline(self.k, format!("`Div` at {ek:?}"))),
+                }
             }
             ScalarExpr::Unary(op @ (UnaryOp::Popc | UnaryOp::Clz | UnaryOp::Brev), _) => {
                 Err(decline(
