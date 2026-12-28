@@ -186,6 +186,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rockfish-hipblaslt"
+version = "0.11.1"
+dependencies = [
+ "half",
+ "rockfish-core",
+ "rockfish-hip",
+ "rockfish-hip-sys",
+ "rockfish-hipblaslt-sys",
+ "thiserror",
+]
+
+[[package]]
 name = "rockfish-hipblaslt-sys"
 version = "0.11.1"
 dependencies = [
