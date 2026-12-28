@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **docs:** ROADMAP R6-A1 marked done: `tools/check-package-files.py` reports 17 of 17 packages OK.
+
 ## 0.11.1 - 2026-12-28 (allocated by pm-assist; additive, not breaking)
 
 - `rockfish-hip-emit`, additive: `Hip::lower_kernel` and `lower_kernel_for` now lower integer `Div`, `Shl`, `Shr`, `BitAnd`, `BitOr` and `BitXor` at `I32`/`I64`/`U32`/`U64` (they were declined), with `Div` and the shifts following Unpopped's total rule through the guarded helpers the plan path already uses. Other integer widths stay declined, as does an `F16` `Div` in a tile fill. In a tile fill, `F16` `Max`/`Min` now propagate NaN and `F16` `Neg` keeps the sign of zero (they took the integer spelling). Host-run against the kernel oracle on boundary vectors with `clang++` (the shift-count mask is not observable on x86); not compiled by hipcc, not run on a device (UNMEASURED).
