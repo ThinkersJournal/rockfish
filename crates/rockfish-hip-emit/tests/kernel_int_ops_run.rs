@@ -11,7 +11,9 @@
 //! **Shows:** the emitted integer operators give the oracle's results under a host C++ compiler,
 //! both where the operand type is the kernel's compute type and in a float kernel.
 //! **Does not show:** hipcc or a device. The shift-count mask is not observable on a host whose
-//! shift instruction masks the count itself. Skips without `clang++`; `REQUIRE_CLANG=1` fails.
+//! shift instruction masks the count itself. The `MIN / -1` guard is observable only on x86, whose
+//! divide traps there (AArch64 returns `MIN`, the ruled value, with no guard), so its mutant runs on
+//! x86 only. Skips without `clang++`; `REQUIRE_CLANG=1` fails.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -327,6 +329,9 @@ fn mutated_guards_are_caught() {
         ("or_for_and", "((l1) & (l2))", "((l1) | (l2))"),
     ];
     for (name, anchor, replacement) in mutants {
+        if name == "no_min_guard" && !cfg!(any(target_arch = "x86", target_arch = "x86_64")) {
+            continue;
+        }
         assert_eq!(src.matches(anchor).count(), 1, "{name}: anchor\n{src}");
         let mut m = src.replace(anchor, replacement);
         if name == "logical_shr" {
