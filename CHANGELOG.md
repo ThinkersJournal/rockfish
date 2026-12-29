@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 - 2026-12-29 (allocated by pm-assist; additive, not breaking)
 
 - **docs:** ROADMAP R6-A1 marked done: `tools/check-package-files.py` reports 18 of 18 packages OK, counting `rockfish-hipblaslt`.
 - **New crate `rockfish-hipblaslt`** (additive): safe layer over hipBLASLt, modelled on `rockfish-rocblas`: a `Handle` on a device or stream, `gemm` and `gemm_strided_batched` for `f32`, `f64` and (feature `half`) `f16`/`bf16`, column-major, with shape, buffer-length and device checks before the library is called. The handle owns the workspace and waits for its stream before replacing or freeing it. UNVERIFIED: no handle has been created and no GEMM has run on any machine.
