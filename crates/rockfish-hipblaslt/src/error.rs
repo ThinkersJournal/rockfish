@@ -24,6 +24,18 @@ pub enum Error {
         /// Its name, such as `HIPBLAS_STATUS_INVALID_VALUE`.
         name: String,
     },
+    /// hipBLASLt offered no algorithm for this shape and these types.
+    #[error("hipBLASLt offered no algorithm for this shape")]
+    NoAlgorithm,
+    /// The algorithm hipBLASLt offered needs more workspace than the handle
+    /// allows; see `Handle::set_max_workspace_bytes`.
+    #[error("the algorithm needs {needed} bytes of workspace; the limit is {limit}")]
+    WorkspaceLimit {
+        /// Bytes the algorithm asked for.
+        needed: usize,
+        /// The handle's limit.
+        limit: usize,
+    },
     /// The safe layer refused the call before reaching hipBLASLt.
     #[error("{0}")]
     Misuse(&'static str),

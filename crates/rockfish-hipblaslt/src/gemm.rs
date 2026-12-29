@@ -171,12 +171,86 @@ fn long(v: usize, what: &'static str) -> Result<i64> {
     i64::try_from(v).map_err(|_| Error::Misuse(what))
 }
 
-fn need<T: DeviceRepr>(buf: &DeviceBuffer<T>, len: usize, what: &'static str) -> Result<()> {
-    if buf.len() < len {
+fn need(have: usize, len: usize, what: &'static str) -> Result<()> {
+    if have < len {
         Err(Error::Misuse(what))
     } else {
         Ok(())
     }
+}
+
+/// With something to compute, `k = 0` would mean `C = beta * C`. What hipBLASLt
+/// does with a zero dimension is unverified, so it is refused.
+fn refuse_zero_k(k: usize, c_len: usize) -> Result<()> {
+    if k == 0 && c_len != 0 {
+        return Err(Error::Misuse("k is zero; scale C directly instead"));
+    }
+    Ok(())
+}
+
+/// The checks of one GEMM, given the lengths of the A, B and C buffers.
+fn check_single(operands: [Operand; 3], k: usize, have: [usize; 3]) -> Result<()> {
+    need(
+        have[0],
+        operands[0].len,
+        "buffer A is too short for m, k and lda",
+    )?;
+    need(
+        have[1],
+        operands[1].len,
+        "buffer B is too short for k, n and ldb",
+    )?;
+    need(
+        have[2],
+        operands[2].len,
+        "buffer C is too short for m, n and ldc",
+    )?;
+    refuse_zero_k(k, operands[2].len)
+}
+
+/// The checks of a strided batch: the batch count and strides as hipBLASLt
+/// takes them.
+fn check_batched(
+    operands: [Operand; 3],
+    k: usize,
+    have: [usize; 3],
+    strides: [usize; 3],
+    batch: usize,
+) -> Result<(i32, [i64; 3])> {
+    if batch > 1 && strides[2] < operands[2].len {
+        return Err(Error::Misuse("stride of C is smaller than one C matrix"));
+    }
+    let short = [
+        "buffer A is too short for the batch",
+        "buffer B is too short for the batch",
+        "buffer C is too short for the batch",
+    ];
+    for i in 0..3 {
+        need(
+            have[i],
+            batched_len(operands[i].len, strides[i], batch)?,
+            short[i],
+        )?;
+    }
+    if batch != 0 {
+        refuse_zero_k(k, operands[2].len)?;
+    }
+    Ok((
+        i32::try_from(batch).map_err(|_| Error::Misuse("batch does not fit in 31 bits"))?,
+        [
+            long(strides[0], "stride of A does not fit in 63 bits")?,
+            long(strides[1], "stride of B does not fit in 63 bits")?,
+            long(strides[2], "stride of C does not fit in 63 bits")?,
+        ],
+    ))
+}
+
+/// Refuse an algorithm that wants more workspace than the caller allows.
+fn within_limit(needed: usize, limit: usize) -> Result<()> {
+    if needed > limit {
+        return Err(Error::WorkspaceLimit { needed, limit });
+    }
+    Ok(())
 }
 
 /// A hipBLASLt descriptor, destroyed when dropped.
@@ -196,7 +270,7 @@ fn layout(
     api: &HipblasltApi,
     data: hipDataType,
     o: Operand,
-    batch: Option<(i64, i64)>,
+    batch: Option<(i32, i64)>,
 ) -> Result<Owned<hipblasLtMatrixLayout_t>> {
     let create = api.hipblasLtMatrixLayoutCreate()?;
     let destroy = api.hipblasLtMatrixLayoutDestroy()?;
@@ -208,24 +282,22 @@ fn layout(
     let owned = Owned { raw, destroy };
     if let Some((count, stride)) = batch {
         let set = api.hipblasLtMatrixLayoutSetAttribute()?;
-        for (attr, value) in [
+        // The header types the batch count `int32_t` and the stride `int64_t`.
+        for (attr, value, size) in [
             (
                 hipblasLtMatrixLayoutAttribute_t_HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT,
-                count,
+                std::ptr::from_ref(&count).cast::<c_void>(),
+                size_of::<i32>(),
             ),
             (
                 hipblasLtMatrixLayoutAttribute_t_HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
-                stride,
+                std::ptr::from_ref(&stride).cast::<c_void>(),
+                size_of::<i64>(),
             ),
         ] {
             // SAFETY: the layout is live and `value` is readable for the size given.
             check("hipblasLtMatrixLayoutSetAttribute", unsafe {
-                set(
-                    owned.raw,
-                    attr,
-                    std::ptr::from_ref(&value).cast(),
-                    size_of::<i64>(),
-                )
+                set(owned.raw, attr, value, size)
             })?;
         }
     }
@@ -299,7 +371,7 @@ struct Call {
     ops: (Op, Op),
     operands: [Operand; 3],
     /// Batch count and the strides of A, B and C.
-    batch: Option<(i64, [i64; 3])>,
+    batch: Option<(i32, [i64; 3])>,
 }
 
 impl Handle<'_> {
@@ -319,7 +391,12 @@ impl Handle<'_> {
     /// column-major with leading dimensions `lda`, `ldb`, `ldc`. The buffers
     /// must be on the handle's device and long enough for their matrix. An empty
     /// `C` does nothing. Returns before the work finishes; see
-    /// [`Handle::synchronize`].
+    /// [`Handle::synchronize`]. `k = 0` with a non-empty `C` is refused.
+    ///
+    /// Until then the queued work reads `a` and `b` and writes `c`. Dropping
+    /// one is safe (`hipFree` waits for the device), but using it from another
+    /// stream, or through another handle, is not ordered after this call:
+    /// synchronize first.
     ///
     /// UNVERIFIED: no GEMM has run on any machine.
     #[allow(clippy::too_many_arguments, reason = "mirrors the GEMM argument list")]
@@ -340,9 +417,7 @@ impl Handle<'_> {
         ldc: usize,
     ) -> Result<()> {
         let operands = plan(op_a, op_b, m, n, k, lda, ldb, ldc)?;
-        need(a, operands[0].len, "buffer A is too short for m, k and lda")?;
-        need(b, operands[1].len, "buffer B is too short for k, n and ldb")?;
-        need(c, operands[2].len, "buffer C is too short for m, n and ldc")?;
+        check_single(operands, k, [a.len(), b.len(), c.len()])?;
         let call = Call {
             ops: (op_a, op_b),
             operands,
@@ -380,34 +455,17 @@ impl Handle<'_> {
         batch: usize,
     ) -> Result<()> {
         let operands = plan(op_a, op_b, m, n, k, lda, ldb, ldc)?;
-        if batch > 1 && stride_c < operands[2].len {
-            return Err(Error::Misuse("stride of C is smaller than one C matrix"));
-        }
-        need(
-            a,
-            batched_len(operands[0].len, stride_a, batch)?,
-            "buffer A is too short for the batch",
+        let batched = check_batched(
+            operands,
+            k,
+            [a.len(), b.len(), c.len()],
+            [stride_a, stride_b, stride_c],
+            batch,
         )?;
-        need(
-            b,
-            batched_len(operands[1].len, stride_b, batch)?,
-            "buffer B is too short for the batch",
-        )?;
-        need(
-            c,
-            batched_len(operands[2].len, stride_c, batch)?,
-            "buffer C is too short for the batch",
-        )?;
-        let strides = [
-            long(stride_a, "stride of A does not fit in 63 bits")?,
-            long(stride_b, "stride of B does not fit in 63 bits")?,
-            long(stride_c, "stride of C does not fit in 63 bits")?,
-        ];
-        let count = long(batch, "batch does not fit in 63 bits")?;
         let call = Call {
             ops: (op_a, op_b),
             operands,
-            batch: Some((count, strides)),
+            batch: Some(batched),
         };
         self.matmul(call, alpha, a, b, beta, c)
     }
@@ -450,11 +508,10 @@ impl Handle<'_> {
             )
         })?;
         if count < 1 {
-            return Err(Error::Misuse(
-                "hipBLASLt offered no algorithm for this shape",
-            ));
+            return Err(Error::NoAlgorithm);
         }
         check("hipblasLtMatmulAlgoGetHeuristic", found.state)?;
+        within_limit(found.workspaceSize, self.max_workspace)?;
 
         let (workspace, workspace_len) = self.workspace(found.workspaceSize)?;
         let f = api.hipblasLtMatmul()?;
@@ -547,38 +604,57 @@ mod tests {
         assert_eq!(<half::bf16 as GemmElement>::COMPUTE, 2);
     }
 
-    // The guards need `DeviceBuffer`s, so these run only with a HIP device and say
-    // so otherwise. The handle is NULL: a short-by-one call must be refused with
-    // the safe layer's own `Misuse`, and the unshortened control must not be.
-    fn gpu() -> Option<rockfish_hip::Device> {
-        match rockfish_hip::device_count() {
-            Ok(n) if n > 0 => Some(rockfish_hip::Device::get(0).expect("device 0")),
-            _ => {
-                eprintln!("no HIP device on this machine: GPU assertions not exercised");
-                None
-            }
+    #[test]
+    fn a_buffer_short_by_one_is_refused() {
+        let p = plan(Op::None, Op::None, 2, 2, 2, 2, 2, 2).unwrap();
+        // Control: exact lengths pass.
+        assert!(check_single(p, 2, [4, 4, 4]).is_ok());
+        for (i, name) in ["buffer A", "buffer B", "buffer C"].iter().enumerate() {
+            let mut have = [4, 4, 4];
+            have[i] = 3;
+            let m = misuse(check_single(p, 2, have));
+            assert!(m.contains(name), "{m}");
+            // Two matrices 4 apart span 8.
+            let mut have = [8, 8, 8];
+            assert!(check_batched(p, 2, have, [4; 3], 2).is_ok());
+            have[i] = 7;
+            let m = misuse(check_batched(p, 2, have, [4; 3], 2));
+            assert!(m.contains(name), "{m}");
         }
     }
 
     #[test]
-    fn a_buffer_short_by_one_is_refused_before_hipblaslt() {
-        let Some(d) = gpu() else { return };
-        let buf = |len| DeviceBuffer::<f32>::alloc(d, len).expect("alloc");
-        let mut h = Handle::null_for_test(d);
-        let (a, b, mut c, short) = (buf(4), buf(4), buf(4), buf(3));
-        let mut short_c = buf(3);
-        let n = Op::None;
-        let control = h.gemm(n, n, 2, 2, 2, 1.0, &a, 2, &b, 2, 0.0, &mut c, 2);
-        assert!(!matches!(control, Err(Error::Misuse(_))), "{control:?}");
-        let m = misuse(h.gemm(n, n, 2, 2, 2, 1.0, &short, 2, &b, 2, 0.0, &mut c, 2));
-        assert!(m.contains("buffer A"), "{m}");
-        let m = misuse(h.gemm(n, n, 2, 2, 2, 1.0, &a, 2, &short, 2, 0.0, &mut c, 2));
-        assert!(m.contains("buffer B"), "{m}");
-        let m = misuse(h.gemm(n, n, 2, 2, 2, 1.0, &a, 2, &b, 2, 0.0, &mut short_c, 2));
-        assert!(m.contains("buffer C"), "{m}");
-        let m = misuse(
-            h.gemm_strided_batched(n, n, 2, 2, 2, 1.0, &a, 2, 0, &b, 2, 0, 0.0, &mut c, 2, 3, 2),
-        );
+    fn batch_stride_count_and_k_are_checked() {
+        let p = plan(Op::None, Op::None, 2, 2, 2, 2, 2, 2).unwrap();
+        let big = [usize::MAX; 3];
+        let m = misuse(check_batched(p, 2, big, [0, 0, 3], 2));
         assert!(m.contains("stride of C"), "{m}");
+        // A and B may be broadcast; an empty batch is allowed.
+        assert_eq!(
+            check_batched(p, 2, big, [0, 0, 4], 2).unwrap(),
+            (2, [0, 0, 4])
+        );
+        assert!(check_batched(p, 2, [0; 3], [4; 3], 0).is_ok());
+        let over = i32::MAX as usize + 1;
+        let m = misuse(check_batched(p, 2, big, [0, 0, 4], over));
+        assert!(m.contains("31 bits"), "{m}");
+        let zero = plan(Op::None, Op::None, 2, 2, 0, 2, 1, 2).unwrap();
+        assert!(misuse(check_single(zero, 0, [0, 0, 4])).contains("k is zero"));
+        assert!(misuse(check_batched(zero, 0, [0, 0, 8], [0, 0, 4], 2)).contains("k is zero"));
+        // Nothing to compute: `k = 0` is then harmless.
+        let empty = plan(Op::None, Op::None, 0, 2, 0, 1, 1, 1).unwrap();
+        assert!(check_single(empty, 0, [0; 3]).is_ok());
+    }
+
+    #[test]
+    fn workspace_above_the_limit_is_refused() {
+        assert!(within_limit(64, 64).is_ok());
+        assert!(matches!(
+            within_limit(65, 64),
+            Err(Error::WorkspaceLimit {
+                needed: 65,
+                limit: 64
+            })
+        ));
     }
 }

@@ -43,15 +43,6 @@ impl Handle<'static> {
     }
 }
 
-#[cfg(test)]
-impl Handle<'static> {
-    /// A handle with a NULL raw pointer, for tests that must stop at the safe
-    /// layer's own checks.
-    pub(crate) fn null_for_test(device: Device) -> Self {
-        Self::empty(std::ptr::null_mut(), device, std::ptr::null_mut())
-    }
-}
-
 impl<'s> Handle<'s> {
     /// A handle whose work is queued on `stream`.
     pub fn on_stream(stream: &'s Stream) -> Result<Self> {
@@ -84,7 +75,8 @@ impl<'s> Handle<'s> {
         self.device
     }
 
-    /// Limit the workspace the algorithm search may ask for, in bytes.
+    /// Limit the workspace an algorithm may use, in bytes; one that needs more
+    /// is refused.
     /// Starts at [`DEFAULT_MAX_WORKSPACE_BYTES`].
     pub fn set_max_workspace_bytes(&mut self, bytes: usize) {
         self.max_workspace = bytes;
@@ -130,9 +122,11 @@ impl<'s> Handle<'s> {
 impl Drop for Handle<'_> {
     fn drop(&mut self) {
         // A failure cannot be reported from `drop`. If the stream cannot be
-        // waited for, the workspace is leaked rather than freed under queued work.
-        if self.workspace.is_some() && self.synchronize().is_err() {
+        // waited for, the workspace and handle are leaked rather than released
+        // under queued work.
+        if !self.raw.is_null() && self.synchronize().is_err() {
             std::mem::forget(self.workspace.take());
+            return;
         }
         if self.raw.is_null() || self.device.set_current().is_err() {
             return;
